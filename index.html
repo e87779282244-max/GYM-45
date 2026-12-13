@@ -7079,7 +7079,7 @@ el("swFinish").addEventListener("click",()=>{const d=SWS.cur;if(!d)return;
 function acAmbient(){try{if(navigator.audioSession&&navigator.audioSession.type!=="ambient")navigator.audioSession.type="ambient";}catch(e){}}
 acAmbient();
 let AC=null,AC_STALE=false;
-function ac(){try{if(AC&&AC.state==="closed")AC=null;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+function ac(){acAmbient();try{if(AC&&AC.state==="closed")AC=null;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}}catch(e){}return AC;}
 /* запасной звук (обычный аудио-элемент): если iPhone после сворачивания «заморозил» Web Audio и касания ещё не было */
 let AC_FB=null;
@@ -7097,13 +7097,15 @@ function acUnlock(){try{
   const fb=navigator.audioSession?acFallback():null;if(fb&&!fb.dataset.ok){fb.muted=true;const p=fb.play();if(p&&p.then)p.then(()=>{fb.pause();fb.currentTime=0;fb.muted=false;fb.dataset.ok="1";}).catch(()=>{fb.muted=false;});}
   const c=ac();if(!c)return;const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);}catch(e){}}
 ["touchend","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,acUnlock,{passive:true,capture:true}));
-document.addEventListener("visibilitychange",()=>{if(document.hidden||!AC)return;try{if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}}catch(e){}
+document.addEventListener("visibilitychange",()=>{if(!AC)return;
+  /* свернули — отпускаем звук, чтобы не мешать музыке */
+  if(document.hidden){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}return;}try{if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}}catch(e){}
   setTimeout(()=>{if(AC&&AC.state!=="running")AC_STALE=true;},500);});
 addEventListener("pageshow",()=>{if(AC&&AC.state!=="running")AC_STALE=true;});
 let AC_FB_AT=0;
 function beep(freq,dur,vol,type){const c=ac();
   if(!c||c.state!=="running"){/* Web Audio молчит — короткий сигнал обычным аудио (не чаще раза в 1,2 с) */
-    try{const fb=navigator.audioSession?acFallback():null;if(fb&&Date.now()-AC_FB_AT>1200){AC_FB_AT=Date.now();fb.currentTime=0;const p=fb.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}return;}
+    try{acAmbient();const fb=navigator.audioSession?acFallback():null;if(fb&&Date.now()-AC_FB_AT>1200){AC_FB_AT=Date.now();fb.currentTime=0;const p=fb.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}return;}
   const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
   o.type=type||"square";o.frequency.value=freq;o.connect(g);g.connect(c.destination);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol==null?0.3:vol,t+0.012);
