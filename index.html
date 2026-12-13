@@ -2004,7 +2004,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 13.12.2026, 19:35</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 13.12.2026, 23:20</p>
     </div>
   </section>
 
@@ -3287,7 +3287,9 @@ function nextUndone(i){const n=current.sets.length;
   for(let k=1;k<n;k++){const j=(i+k)%n;if(!exDone(j))return j;}return -1;}
 /* круги и суперсеты: упражнение связано со следующим, если отдых ≤10 с и в подсказке «сразу →» / «пауза N с →» */
 function wkLinked(i){const E=current&&current.program&&current.program.ex;if(!E||current.program.g2||i<0||i>=E.length-1)return false;const e=E[i];
-  return e[6]>0&&e[6]<=10&&/(сразу|пауза \d+ с)[^.;]*→/i.test(e[5]||"");}
+  return (e[6]>0&&e[6]<=10&&/(сразу|пауза \d+ с)[^.;]*→/i.test(e[5]||""))||wkAlt(i);}
+/* чередование пары с полным отдыхом после каждого подхода («Чередуй →») */
+function wkAlt(i){const e=current&&current.program&&current.program.ex[i];return !!e&&/Чередуй →/.test(e[5]||"");}
 function wkGroup(i){if(!current||!current.program||current.program.g2)return null;let a=i,b=i;while(a>0&&wkLinked(a-1))a--;while(wkLinked(b))b++;return b>a?[a,b]:null;}
 function wkExLbl(k){const m=/^([A-Z]\d+) ·/.exec(current.program.ex[k][5]||"");return (m?m[1]+" · ":"")+current.program.ex[k][0];}
 function goEx(i){if(!current)return;const n=current.program.ex.length;
@@ -3379,6 +3381,7 @@ function renderWorkout(){
     if(!s.done)return;
     const grp=s.warm?null:wkGroup(i);
     if(grp){const [a,b]=grp;let nx2=-1,f2=-1;for(let k=i+1;k<=b;k++)if(!exDone(k)){nx2=k;break;}
+      if(nx2>=0&&wkAlt(i)){restStart(current.program.ex[i][6]);restAfter=()=>{if(!current)return;goEx(nx2);wkFocusNext();toast("Теперь → "+wkExLbl(nx2));};return;}
       if(nx2>=0){restStop();setTimeout(()=>{if(current&&current.idx===i){goEx(nx2);wkFocusNext();toast("Сразу → "+wkExLbl(nx2));}},350);return;}
       for(let k=a;k<=b;k++)if(!exDone(k)){f2=k;break;}
       if(f2>=0){restStart(current.program.ex[b][6]);restAfter=()=>{if(!current)return;goEx(f2);wkFocusNext();toast("Новый круг → "+wkExLbl(f2));};return;}}
@@ -8634,7 +8637,19 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <h4>4. Растяжка</h4>
 <p>Где написано «Затем растяжка» — после последнего подхода приложение включит таймер растяжки.</p>
 <h4>5. Прогресс</h4>
-<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,jc:`<h3>Как делать «Мясорубка 3000» (Mass-Ter Plan Катлера)</h3>
+<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,wave9:`<h3>Как делать «Девятый вал»</h3>
+<p>Волна: нагрузка меняется каждую неделю, поэтому под каждую связку «подходы × повторы» у приложения свой вес.</p>
+<h4>1. Фазы</h4>
+<table><tr><th>Фаза</th><th>Недель</th><th>Дней</th><th>Нагрузка</th></tr><tr><td>1</td><td>6</td><td>4</td><td>5×5, 3×15, 4×10</td></tr><tr><td>2</td><td>8</td><td>3</td><td>6×3, 2×25, 3×12, 5×6</td></tr><tr><td>3</td><td>6</td><td>3</td><td>6×4, 4×12, 5×8</td></tr></table>
+<p>Между фазами 2 и 3 — неделя полного отдыха.</p>
+<h4>2. Без отказа</h4>
+<p>Ни один подход не доводи до отказа. Больше повторов — меньше вес.</p>
+<h4>3. Пары А1/А2</h4>
+<p>Подход первого упражнения → отдых → подход второго → отдых → снова первое. Приложение переключает само.</p>
+<h4>4. Темп «3-1-1»</h4>
+<p>3 с опускаешь, 1 с пауза внизу, 1 с поднимаешь. X — поднимай как можно быстрее.</p>
+<h4>5. Прогресс</h4>
+<p>Сделал все подходы с запасом — в следующий раз на этой же связке повторов вес чуть больше.</p>`,jc:`<h3>Как делать «Мясорубка 3000» (Mass-Ter Plan Катлера)</h3>
 <p>Классический объёмный бодибилдинг: каждая мышца раз в неделю, много подходов, отдых около минуты.</p>
 <h4>1. Блоки</h4>
 <table><tr><th>Блок</th><th>Недели</th><th>Подходов на упражнение</th></tr><tr><td>1</td><td>1–3, 4 — разгрузка</td><td>4–5</td></tr><tr><td>2</td><td>5–7, 8 — разгрузка</td><td>5–6</td></tr><tr><td>3</td><td>9–11, 12 — разгрузка</td><td>6–8</td></tr></table>
@@ -9551,12 +9566,14 @@ function prStart(e,p,pr,ns,rg){if(!p.au||(p.sec||"body")!=="body"||!rg)return nu
   let a=null;try{a=auSt().act&&auSt().act[p.au.id];}catch(err){}
   if(pr&&pr.au===p.au.id&&(!a||!a.start||pr.date>=a.start))return null; // упражнение уже делали в этой программе — обычная прогрессия
   const all=safe.get(),t=localDate(),since=addDays(t,-42);let best=0;
-  all.forEach(h=>{if(prSkipRec(h)||!h.log||!h.log[e[0]]||h.date<since)return;h.log[e[0]].forEach(s=>{if(s.done&&s.w>0)best=Math.max(best,prE1(s.w,s.r));});});
+  const wv=p.au.id==="wave9",base=n=>wv?n.split(" · по ")[0]:n,me=base(e[0]);
+  all.forEach(h=>{if(prSkipRec(h)||!h.log||h.date<since)return;Object.keys(h.log).forEach(n=>{if(base(n)===me)h.log[n].forEach(s=>{if(s.done&&s.w>0)best=Math.max(best,prE1(s.w,s.r));});});});
   if(!best&&pr&&pr.sets)pr.sets.forEach(s=>{best=Math.max(best,prE1(s.w,s.r));});
   if(!best)return null;
   let last="";all.forEach(h=>{if(h&&h.date&&h.date<t&&h.date>last)last=h.date;});
   const gap=last?Math.round((Date.parse(t)-Date.parse(last))/864e5):0,f=gap>14?0.82:0.9;
   const raw=best/(1+rg.hi/30)*f,w=raw>=20?Math.floor(raw/2.5)*2.5:Math.max(1,Math.floor(raw));if(!(w>0))return null;
+  if(wv)return {w:Array(ns).fill(w),r:Array(ns).fill(rg.lo),why:"Вес под "+rg.lo+" повт.: "+fmtW(w)+" кг — от твоего лучшего результата (≈"+fmtW(Math.round(best))+" кг на 1 раз), с запасом, не до отказа"};
   return {w:Array(ns).fill(w),r:Array(ns).fill(rg.lo),why:"Старт программы: "+fmtW(w)+" кг — от твоего лучшего результата (≈"+fmtW(Math.round(best))+" кг на 1 раз) под "+rg.lo+"–"+rg.hi+" повт., "+(f<0.9?"−18 % после перерыва "+gap+" дн.":"−10 % на втягивание")};}
 {const _ps=prSug;prSug=function(e,p,pr){try{if(!(p.wPlan||Array.isArray(e[4])||!(e[3]!==0))){const r=prStart(e,p,pr,rScaleSets(e[1],e),prRange(e));if(r)return r;}}catch(err){console.error(err);}return _ps(e,p,pr);};}
 
@@ -10707,6 +10724,40 @@ var AUTH=[ /* var: renderBody() вызывается раньше этого м�
   desc:"Высокоинтенсивный тренинг: после разминки — один рабочий подход до отказа, затем 2–4 форсированных повтора или негатив. Каждая мышца — раз в неделю, схема: два дня тренировок, день отдыха. Тренировки короткие, 40–65 минут. Самая тяжёлая программа для нервной системы и суставов: нужен страхующий партнёр, строгая техника и полноценный отдых между днями.",
   rest:150,weeks:[{name:"Недели 1–2 · вкатка",note:"Рабочий подход до отказа, без форсированных — подбери веса и технику.",days:bgDays(false)},{name:"Недели 3–6 · полная интенсивность",note:"Отказ + 2–4 форсированных с партнёром или медленный негатив. Каждую неделю старайся прибавить вес или повтор.",days:bgDays(true)}]}];
 /* анимации: базовое название, затем каталог GVT */
+/* ---------- «Девятый вал» — волновая периодизация: 3 фазы, внутри фазы нагрузка меняется по неделям ----------
+   У каждой связки «подходы × повторы» своя история весов (суффикс «· по N»): тяжёлая неделя не подставляет вес в лёгкую. */
+const WV_T={"3-1-1":"3 с вниз, 1 с пауза, 1 с вверх","3-2-1":"3 с вниз, 2 с пауза, 1 с вверх","2-0-1":"2 с вниз, 1 с вверх","3-0-1":"3 с вниз, 1 с вверх","3-0-X":"3 с вниз, вверх взрывом"};
+/* z=[подходы, повторы, темп, отдых]; w — ориентир веса (0 — свой вес); tag — метка суперсета; pair — чередовать со следующим */
+function wvE(tag,n,w,z,pair,same){return X(same?n:n+" · по "+z[1],z[0],z[1],w,(tag?tag+" · ":"")+"Темп "+z[2]+": "+WV_T[z[2]]+". Не до отказа"+(pair?". Чередуй → "+pair.toLowerCase()+" (отдых после каждого подхода)":""),z[3]);}
+function wvP(t,a,wa,b,wb,za,zb){return [wvE(t+"1",a,wa,za,b),wvE(t+"2",b,wb,zb||za,null)];}
+const WV_ABS=(n,s,r,t,rest)=>wvE("",n,0,[s,r,t,rest],null,1);
+function wv1(hv,md,lt){const U={"5":[5,5,"3-1-1",90],"15":[3,15,"3-1-1",30],"10":[4,10,"3-1-1",60]},L={"10":[4,10,"3-1-1",60],"5":[5,5,"3-1-1",90],"15":[3,15,"3-1-1",30]};
+  const up=(d)=>({name:"Вал · "+d+" · верх",focus:"Фаза 1 · верх тела",ex:[...wvP("A","Жим гантелей на наклонной скамье",20,"Тяга нижнего блока",45,U[hv]),...wvP("B","Тяга верхнего блока широким хватом",45,"Жим штанги стоя",35,U[hv]),...wvP("C","Отжимания на брусьях",0,"Подъём гантелей на бицепс сидя",10,U[hv]),WV_ABS("Скручивания",3,15,"3-1-1",30)]});
+  const lo=(d)=>({name:"Вал · "+d+" · низ",focus:"Фаза 1 · низ тела",ex:[wvE("A","Приседания со штангой",60,L[md]),wvE("B","Румынская тяга",50,L[md]),...wvP("C","Зашагивания на платформу",10,"Гиперэкстензия",0,L[md]),WV_ABS("Обратные скручивания",3,15,"3-1-1",30)]});
+  return [up("Пн"),lo("Вт"),up("Чт"),lo("Пт")];}
+function wv2(up,low){const Z={a:[6,3,"3-2-1",90],b:[2,25,"2-0-1",30],c:[3,12,"3-0-1",60],d:[5,6,"3-1-1",90]};
+  const L={d:[5,6,"3-1-1",90],a:[6,3,"3-2-1",90],b:[2,25,"3-0-1",30],c:[3,12,"3-0-1",60]},l1=low==="d"?[5,6,"3-1-1",120]:L[low];
+  const U=Z[up],F=up==="b"?[2,25,"3-0-1",30]:U;
+  return [{name:"Вал · Пн · тяга и жим",focus:"Фаза 2 · верх по горизонтали",ex:[...wvP("A","Тяга штанги в наклоне обратным хватом",45,"Жим штанги лёжа",50,U),...wvP("B","Тяга нижнего блока",45,"Жим гантелей на наклонной скамье",20,U),wvE("C1","Французский жим лёжа с EZ-грифом",20,U,"Скручивания"),WV_ABS("Скручивания",3,12,"3-0-1",60)]},
+    {name:"Вал · Ср · низ",focus:"Фаза 2 · низ тела",ex:[wvE("A","Румынская тяга",60,L[low]),...wvP("B","Выпады со штангой",30,"Зашагивания на платформу",10,l1),WV_ABS("Обратные скручивания",3,12,"3-0-1",60)]},
+    {name:"Вал · Пт · вертикаль",focus:"Фаза 2 · верх по вертикали",ex:[...wvP("A","Подтягивания",0,"Жим штанги сидя",35,F),...wvP("B","Тяга верхнего блока",45,"Жим гантелей сидя",16,F),wvE("C1","Сгибания на скамье Скотта с EZ-грифом",20,F,"Скручивания с поворотом корпуса"),WV_ABS("Скручивания с поворотом корпуса",3,12,"3-0-1",90)]}];}
+function wv3(up,low){const Z={a:[6,4,"3-0-X",120],b:[4,12,"2-0-1",60],c:[5,8,"3-0-1",90]},U=Z[up],L=Z[low];
+  const lo=(d)=>({name:"Вал · "+d+" · присед и тяга",focus:"Фаза 3 · низ тела",ex:[wvE("A","Приседания со штангой",70,L),...wvP("B","Румынская тяга",60,"Наклоны со штангой на плечах",30,L),WV_ABS("Обратные скручивания",3,15,"3-1-1",30)]});
+  return [{name:"Вал · Пн · верх",focus:"Фаза 3 · верх тела",ex:[...wvP("A","Тяга штанги в наклоне",50,"Жим штанги на наклонной скамье",45,U),...wvP("B","Подтягивания",0,"Жим штанги сидя",35,U),...wvP("C","Французский жим лёжа с EZ-грифом",20,"Сгибания на скамье Скотта с EZ-грифом",20,U),WV_ABS("Скручивания",4,20,"3-1-1",30)]},lo("Вт"),lo("Пт")];}
+const WV_W=[
+ {name:"Ф1 · нед. 1 и 4",note:"Фаза 1 (6 недель, 4 дня). Верх: 5×5. Низ: 4×10.",days:wv1("5","10")},
+ {name:"Ф1 · нед. 2 и 5",note:"Фаза 1. Верх: 3×15. Низ: 5×5.",days:wv1("15","5")},
+ {name:"Ф1 · нед. 3 и 6",note:"Фаза 1. Верх: 4×10. Низ: 3×15.",days:wv1("10","15")},
+ {name:"Ф2 · нед. 1 и 5",note:"Фаза 2 (8 недель, 3 дня). Верх: 6×3. Низ: 5×6.",days:wv2("a","d")},
+ {name:"Ф2 · нед. 2 и 6",note:"Фаза 2. Верх: 2×25. Низ: 6×3.",days:wv2("b","a")},
+ {name:"Ф2 · нед. 3 и 7",note:"Фаза 2. Верх: 3×12. Низ: 2×25.",days:wv2("c","b")},
+ {name:"Ф2 · нед. 4 и 8",note:"Фаза 2. Верх: 5×6. Низ: 3×12. После 8-й недели — неделя полного отдыха.",days:wv2("d","c")},
+ {name:"Ф3 · нед. 1 и 4",note:"Фаза 3 (6 недель, 3 дня) — только после недели отдыха. Верх: 6×4. Низ: 5×8.",days:wv3("a","c")},
+ {name:"Ф3 · нед. 2 и 5",note:"Фаза 3. Верх: 4×12. Низ: 6×4.",days:wv3("b","a")},
+ {name:"Ф3 · нед. 3 и 6",note:"Фаза 3. Верх: 5×8. Низ: 4×12.",days:wv3("c","b")}];
+AUTH.push({id:"wave9",name:"Девятый вал · волны на массу",meta:"21 неделя · 3–4 дня/нед · средний",restAt:{48:7},
+  desc:"Накрывает волнами: от 3 до 25 повторов, привыкнуть не успеешь. Три фазы, внутри каждой подходы, повторы и отдых меняются каждую неделю. Больше повторов — меньше вес. Ни одного подхода до отказа. Фаза 1: 6 недель, 4 дня (верх, низ, верх, низ). Фаза 2: 8 недель, 3 дня. Затем неделя полного отдыха. Фаза 3: 6 недель, 3 дня. Пары А1/А2 выполняются по очереди: подход, отдых, подход второго упражнения.",
+  rest:90,weeks:WV_W});
 (function(){const g2={};try{Object.values(G2X).forEach(x=>{if(x&&x.n&&x.m&&!g2[x.n])g2[x.n]=x.m;});}catch(e){}
   const alias={"Жим штанги лёжа":"Жим лёжа","Становая тяга с плинтов":"Становая тяга","Отжимания на брусьях":"Отжимания на брусьях"};
   AUTH.forEach(p=>p.weeks.forEach(w=>w.days.forEach(d=>d.ex.forEach(e=>{const n=e[0];if(MEDIA[n])return;const b=n.split(" · ")[0];
@@ -10960,9 +11011,9 @@ setTimeout(()=>{try{const v=auSt();Object.keys(AU_GONE).forEach(id=>{const a=v.a
   try{mpArch({kind:"au",prog:"au:"+id,title:AU_GONE[id],start:a.start||"",total:24,done:auCount(id)-(a.base||0),unit:"трен.",verdict:"Программа удалена из приложения. Записи тренировок сохранены."});}catch(e){}
   delete v.act[id];auSave(v);});}catch(e){}},0);
 const AU_META={wl:["Джон Медоуз",2,32],
- cbum:["Крис Бамстед",2,48],y3t:["Нил Хилл",3,60],bts:["Джефф Ниппард",3,60],jpcm:["Джордан Питерс",3,54],jc:["Джей Катлер",3,72],hiit:["Джим Стоппани",4,36],
+ cbum:["Крис Бамстед",2,48],wave9:["",2,66],y3t:["Нил Хилл",3,60],bts:["Джефф Ниппард",3,60],jpcm:["Джордан Питерс",3,54],jc:["Джей Катлер",3,72],hiit:["Джим Стоппани",4,36],
  ft:["Скотт Стивенсон",4,28],fst7:["Хэни Рэмбод",4,44],dc:["Данте Трудель",4,22],hd:["Майк Ментцер",3,24],bg:["Дориан Ятс",5,24]};
-const AU_ORDER=["wl","cbum","y3t","bts","jpcm","jc","hd","hiit","ft","fst7","dc","bg"];
+const AU_ORDER=["wl","cbum","wave9","y3t","bts","jpcm","jc","hd","hiit","ft","fst7","dc","bg"];
 AUTH.sort((a,b)=>AU_ORDER.indexOf(a.id)-AU_ORDER.indexOf(b.id));
 AUTH.forEach(p=>{const m=AU_META[p.id]||["",3,30];p.by=m[0];p.lvl=m[1];p.total=m[2];p.days=p.weeks[0].days;p.auth=true;});
 /* учёт прохождения: тренировки из истории (поле au; у старых записей — по уникальному названию дня) + ручная отметка «пройдена» */
@@ -10974,7 +11025,7 @@ function auCount(id){let n=0;try{safe.get().forEach(h=>{if(!h)return;const a=h.a
 function auDone(p){const v=auSt();if(v.done[p.id])return true;if(p.cyc)return false;const a=p.plan&&auAct(p);return a?auPos(p)>=auTotal(p):auCount(p.id)>=p.total;}
 /* следующая программа: дальше в блоке автора; если блок пройден — первая непройденная по сложности */
 /* лестница бодибилдинга: следующий шаг после программы (первая непройденная из списка) */
-const AU_LADDER={fbn:["wl"],wl:["cbum"],cbum:["y3t","bts"],y3t:["jpcm","ft","fst7"],bts:["jpcm","ft","fst7"],
+const AU_LADDER={fbn:["wl"],wl:["cbum"],cbum:["y3t","bts"],wave9:["y3t","bts"],y3t:["jpcm","ft","fst7"],bts:["jpcm","ft","fst7"],
  jpcm:["jc"],ft:["jc"],fst7:["jc"],jc:["dc","bg"],dc:["bg"],bg:[],hd:["cbum","y3t"],hiit:["fst7","jc"]};
 const AU_LADDER_WHY={fbn:"освоил технику базы — переходи к сплиту: каждая мышца 2 раза в неделю",wl:"6 дней, больше объёма",
  cbum:"12 недель с периодизацией",y3t:"интенсивные техники",bts:"интенсивные техники",jpcm:"максимальный объём",ft:"максимальный объём",fst7:"максимальный объём",
@@ -11010,7 +11061,7 @@ function auPlanNext(p){if(p.rebuild&&!p.weeks)p.rebuild();const k=auPos(p);
   let acc=0;for(const [t,n] of auSeq(p)){if(k<acc+n)return {w:t,d:auDayIdx(p,t,k-acc),k:k};acc+=n;}return null;}
 /* сколько дней между тренировками: из числа тренировок в неделю */
 function auGap(p){if(p.gap)return p.gap;const nn=auPlanNext(p),t=nn?nn.w:0,n=p.pw||Math.min(6,p.weeks[t].days.length);return n>=5?1:n>=3?2:3;}
-function auPlanDate(p){const L=auPlanLast(p),t=localDate(),gp=auGap(p);if(!L)return t;if(L.date===t){const d=new Date();d.setDate(d.getDate()+gp);return localDate(d);}
+function auPlanDate(p){const L=auPlanLast(p),t=localDate(),nr=p.restAt&&auPlanNext(p),gp=auGap(p)+((nr&&p.restAt[nr.k])||0);if(!L)return t;if(L.date===t){const d=new Date();d.setDate(d.getDate()+gp);return localDate(d);}
   const d=new Date(L.date+"T12:00:00");d.setDate(d.getDate()+gp);const x=localDate(d);return x<t?t:x;}
 function auPlanStart(p,n){if(p.rebuild)p.rebuild();const w=p.weeks[n.w],d=w.days[n.d];authSetWeek(p,n.w);
   startWorkout({name:d.name,focus:p.name+" · "+w.name,ex:d.ex,sec:p.sec||"body",rest:d.rest||w.rest||p.rest,au:{id:p.id,w:n.w},planR:d.planR?1:0,fixed:p.sec==="pwr"?1:0,wPlan:p.rebuild?1:0},!!p.computed);}
@@ -11055,6 +11106,7 @@ try{renderBody();}catch(e){}
 const AU_CFG={
   hd:{pick:1,pw:3},
   ft:{pick:1,pw:4,ord:(t,j)=>t<6?(j%4<2?(j%4)*3+Math.floor(j/4)%3:6+j%4-2):j%2},
+  wave9:{seq:[[0,4],[1,4],[2,4],[0,4],[1,4],[2,4],[3,3],[4,3],[5,3],[6,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[7,3],[8,3],[9,3]]},
   wl:{seq:[[0,16],[1,16]],pw:4},cbum:{seq:[[0,48]],pw:6},
   y3t:{seq:[[0,5],[1,5],[2,5],[3,5]],loop:3},jpcm:{seq:[[0,5],[1,4]],loop:6},dc:{pw:3},
   bp180b:{seq:[[0,36],[1,36],[2,36]]},
