@@ -2004,7 +2004,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 13.12.2026, 23:20</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 00:45</p>
     </div>
   </section>
 
@@ -3344,7 +3344,7 @@ function renderWorkout(){
   const _m=MEDIA[ex[0]];
   const _media=_m?`<div class="ex-media" data-key="${ex[0]}"><video src="${_m.v}" poster="${_m.p}" muted loop autoplay playsinline preload="auto"></video><span class="play">⛶</span></div>`:"";
   const _pr=current.prev&&current.prev[ex[0]];
-  const _prev=_pr?`<div class="prev-line">Прошлый раз: ${_pr.sets.map(s=>(ex[3]?(s.r+"×"+s.w):(""+s.r))+(s.fx&&typeof FX_LBL!=="undefined"&&FX_LBL[s.fx]?" + "+FX_LBL[s.fx]:"")).join(", ")}${ex[3]?" кг":" повт."}</div>`:"";
+  const _prev=_pr?`<div class="prev-line">Прошлый раз: ${_pr.sets.map(s=>(ex[3]||(ex[3]===null&&s.w>0)?(s.r+"×"+s.w):(""+s.r))+(s.fx&&typeof FX_LBL!=="undefined"&&FX_LBL[s.fx]?" + "+FX_LBL[s.fx]:"")).join(", ")}${ex[3]||(ex[3]===null&&_pr.sets.some(s=>s.w>0))?" кг":" повт."}</div>`:"";
   const _rmv=(typeof rmReg==="function")?rmReg()[ex[0]]:0;
   const ns=current.sets[i].filter(x=>!x.warm).length;
   const _s0=current.sets[i].find(x=>!x.warm)||{},_tr=current.why&&current.why[i]&&_s0.r?_s0.r:ex[2],_tw=(current.why&&current.why[i])||(current.orig&&current.orig[i])?(_s0.w>0?fmtW(_s0.w):""):ex[3];
@@ -3465,6 +3465,7 @@ el("wkRestMinus").addEventListener("click",()=>restAdj(-60));
 el("wkRestPlus").addEventListener("click",()=>restAdj(60));
 el("wkRestSkip").addEventListener("click",restDone);
 function finishWorkout(){
+  if(!current)return; // повторное нажатие после сохранения
   current.sets.forEach(se=>se.forEach(s=>{if(typeof s.r==="string"){const n=parseInt(s.r,10);s.r=n>0?n:0;}}));
   let vol=0,anyDone=false;
   current.sets.forEach(se=>se.forEach(s=>{if(s.done&&!s.warm){anyDone=true;vol+=(s.w||0)*s.r;}}));
@@ -3695,6 +3696,7 @@ function renderBody(){const w=el("bodyProgs");w.innerHTML="";
       const nm=p.name.split(" · ")[0];
       b.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span></span><span class="disc-sub">${p.name.includes(" · ")?p.name.split(" · ").slice(1).join(" · ")+" · ":""}${p.meta}<span class="lvl-dots" aria-label="сложность ${p.lvl} из 5">${[1,2,3,4,5].map(k=>`<i class="${k<=p.lvl?"on":""}"></i>`).join("")}</span></span>${dn?`<span class="au-tag ok">✓ пройдена</span>`:n?`<span class="au-tag">${n} / ${p.total} трен.</span>`:p===nh?`<span class="au-tag nx">→ следующая</span>`:""}</span><span class="go">›</span>`;
       b.querySelector("span span").textContent=nm;b.onclick=()=>authOpen(p);w.appendChild(b);});
+    let ow=null;try{ow=extButton(OW_PROG);}catch(e){}if(ow){lb("Волновая программа","без конца: цикл за циклом");w.appendChild(ow);}
     lb("Базовая программа","только штанга, без тренажёров");}
   BODY.forEach(p=>{if(p!==fbN)w.appendChild(p.plan?extButton(p):progButton(p,"Бодибилдинг · программа"));});}
 renderBody();
@@ -5008,7 +5010,8 @@ function wsubKey(p){return p&&p.au&&p.au.id?"au:"+p.au.id:String((p&&p.name)||""
 function wsubBase(n){return String(n||"").split(" · ")[0].trim();}
 function wsubRep(n){const t=wsubBase(n).toLowerCase();
   const r=WSUB_RE.find(([re])=>re.test(t));return r?r[1]:null;}
-function wsubAlts(n){let rep=wsubRep(n);if(rep==="pull"&&/блок/i.test(n))rep="latPd";if(!rep)return [];const base=wsubBase(n).toLowerCase();
+function wsubAlts(n){if(/^Приседания со штангой · (LIGHT|MEDIUM|HEAVY)$/.test(n))return [{n:"Выпады со штангой",eq:"штанга",m:""},...wsubAltsBase(n)];return wsubAltsBase(n);}
+function wsubAltsBase(n){let rep=wsubRep(n);if(rep==="pull"&&/блок/i.test(n))rep="latPd";if(!rep)return [];const base=wsubBase(n).toLowerCase();
   const L=[rep,...g2Alts(rep)].filter(k=>G2X[k]&&G2X[k].n.toLowerCase()!==base);
   return L.slice(0,6).map(k=>({n:G2X[k].n,eq:g2Eq(k),m:G2X[k].m}));}
 /* перед стартом тренировки: замены «во всех следующих» для этой программы */
@@ -5018,6 +5021,7 @@ function wsubApply(p){const m=wsubAll()[wsubKey(p)];if(!m||!p||!p.ex)return {p:p
 function wsubSetAll(p,orig,to){const a=wsubAll(),k=wsubKey(p);a[k]=a[k]||{};if(to)a[k][orig]=to;else delete a[k][orig];if(!Object.keys(a[k]).length)delete a[k];
   try{localStorage.setItem(WSUBK,JSON.stringify(a));}catch(e){}try{cloudPush();}catch(e){}}
 function wsubDo(i,to,scope){const p=current.program,e=p.ex[i],orig=(current.orig&&current.orig[i])||e[0];current.orig=current.orig||{};
+  if(p.au&&p.au.id==="opwave"&&to&&to!==orig&&!OW_RE.test(to)){const om=OW_RE.exec(orig);if(om)to+=om[0];}
   const ex=p.ex.slice();const c=e.slice();
   if(to&&to!==orig){c[0]=to;c[5]="вместо: "+orig;current.orig[i]=orig;}else{c[0]=orig;c[5]=(current.origNote&&current.origNote[i])||"";delete current.orig[i];}
   current.origNote=current.origNote||{};if(current.origNote[i]==null)current.origNote[i]=e[5]&&!/^вместо:/.test(e[5])?e[5]:"";
@@ -8637,7 +8641,13 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <h4>4. Растяжка</h4>
 <p>Где написано «Затем растяжка» — после последнего подхода приложение включит таймер растяжки.</p>
 <h4>5. Прогресс</h4>
-<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,wave9:`<h3>Как делать «Девятый вал»</h3>
+<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «ОПЕРАЦИЮ ВОЛНА»</h3>
+<p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
+<table><tr><th>Режим</th><th>Повт.</th><th>Запас</th><th>Отдых</th><th>Восстановление</th></tr><tr><td>🟢 LIGHT</td><td>15</td><td>2–3</td><td>90 с</td><td>24 ч</td></tr><tr><td>🟠 MEDIUM</td><td>10</td><td>1–2</td><td>120 с</td><td>48 ч</td></tr><tr><td>🔴 HEAVY</td><td>6</td><td>0–1</td><td>180 с</td><td>48–72 ч</td></tr></table>
+<h4>Прогрессия</h4>
+<p>У каждого режима свой вес. Сделал все повторы во всех подходах — в следующий раз в этом же режиме вес на шаг больше. Не сделал — вес тот же.</p>
+<h4>Порядок</h4>
+<p>Следующая тренировка открывается после сохранения предыдущей. Пропущенные дни порядок не сбивают. Разминочные подходы в счёт не идут.</p>`,wave9:`<h3>Как делать «Девятый вал»</h3>
 <p>Волна: нагрузка меняется каждую неделю, поэтому под каждую связку «подходы × повторы» у приложения свой вес.</p>
 <h4>1. Фазы</h4>
 <table><tr><th>Фаза</th><th>Недель</th><th>Дней</th><th>Нагрузка</th></tr><tr><td>1</td><td>6</td><td>4</td><td>5×5, 3×15, 4×10</td></tr><tr><td>2</td><td>8</td><td>3</td><td>6×3, 2×25, 3×12, 5×6</td></tr><tr><td>3</td><td>6</td><td>3</td><td>6×4, 4×12, 5×8</td></tr></table>
@@ -9564,15 +9574,21 @@ function prSkipRec(h){return !h||h.lw||h.brk||/^GVT · /.test(h.name||"");}
 function prE1(w,r){return w>0&&r>0?w*(1+Math.min(r,15)/30):0;}
 function prStart(e,p,pr,ns,rg){if(!p.au||(p.sec||"body")!=="body"||!rg)return null;
   let a=null;try{a=auSt().act&&auSt().act[p.au.id];}catch(err){}
-  if(pr&&pr.au===p.au.id&&(!a||!a.start||pr.date>=a.start))return null; // упражнение уже делали в этой программе — обычная прогрессия
+  const ow=p.au.id==="opwave";
+  if(ow&&wKind(e[0])==="bw"){ // брусья и подтягивания: в поле только доп. вес, массу тела не считаем
+    if(/ · HEAVY$/.test(e[0])&&pr&&pr.sets.length>=ns&&pr.sets.every(s=>s.r>=rg.hi&&!(s.w>0)))return {w:null,r:null,why:"Все подходы сделаны своим весом — если запас остался, добавь 2,5 кг на пояс"};
+    return null;}
+  if(pr&&pr.au===p.au.id&&(ow||!a||!a.start||pr.date>=a.start))return null; // упражнение уже делали в этой программе — обычная прогрессия
   const all=safe.get(),t=localDate(),since=addDays(t,-42);let best=0;
-  const wv=p.au.id==="wave9",base=n=>wv?n.split(" · по ")[0]:n,me=base(e[0]);
+  const wv=p.au.id==="wave9",base=n=>wv?n.split(" · по ")[0]:n,me=ow?wsubBase(e[0]):base(e[0]);
   all.forEach(h=>{if(prSkipRec(h)||!h.log||h.date<since)return;Object.keys(h.log).forEach(n=>{if(base(n)===me)h.log[n].forEach(s=>{if(s.done&&s.w>0)best=Math.max(best,prE1(s.w,s.r));});});});
   if(!best&&pr&&pr.sets)pr.sets.forEach(s=>{best=Math.max(best,prE1(s.w,s.r));});
+  if(!best&&ow){const rm=+((rmReg()||{})[me]||(rmReg()||{})[me==="Приседания со штангой"?"Приседания со штангой":me]||0);if(rm>0)best=rm;}
   if(!best)return null;
   let last="";all.forEach(h=>{if(h&&h.date&&h.date<t&&h.date>last)last=h.date;});
   const gap=last?Math.round((Date.parse(t)-Date.parse(last))/864e5):0,f=gap>14?0.82:0.9;
   const raw=best/(1+rg.hi/30)*f,w=raw>=20?Math.floor(raw/2.5)*2.5:Math.max(1,Math.floor(raw));if(!(w>0))return null;
+  if(ow)return {w:Array(ns).fill(w),r:Array(ns).fill(rg.lo),why:"Стартовый вес режима: "+fmtW(w)+" кг — от прошлых результатов (≈"+fmtW(Math.round(best))+" кг на 1 раз) под "+rg.lo+" повт. Дальше у режима своя история"};
   if(wv)return {w:Array(ns).fill(w),r:Array(ns).fill(rg.lo),why:"Вес под "+rg.lo+" повт.: "+fmtW(w)+" кг — от твоего лучшего результата (≈"+fmtW(Math.round(best))+" кг на 1 раз), с запасом, не до отказа"};
   return {w:Array(ns).fill(w),r:Array(ns).fill(rg.lo),why:"Старт программы: "+fmtW(w)+" кг — от твоего лучшего результата (≈"+fmtW(Math.round(best))+" кг на 1 раз) под "+rg.lo+"–"+rg.hi+" повт., "+(f<0.9?"−18 % после перерыва "+gap+" дн.":"−10 % на втягивание")};}
 {const _ps=prSug;prSug=function(e,p,pr){try{if(!(p.wPlan||Array.isArray(e[4])||!(e[3]!==0))){const r=prStart(e,p,pr,rScaleSets(e[1],e),prRange(e));if(r)return r;}}catch(err){console.error(err);}return _ps(e,p,pr);};}
@@ -11061,7 +11077,7 @@ function auPlanNext(p){if(p.rebuild&&!p.weeks)p.rebuild();const k=auPos(p);
   let acc=0;for(const [t,n] of auSeq(p)){if(k<acc+n)return {w:t,d:auDayIdx(p,t,k-acc),k:k};acc+=n;}return null;}
 /* сколько дней между тренировками: из числа тренировок в неделю */
 function auGap(p){if(p.gap)return p.gap;const nn=auPlanNext(p),t=nn?nn.w:0,n=p.pw||Math.min(6,p.weeks[t].days.length);return n>=5?1:n>=3?2:3;}
-function auPlanDate(p){const L=auPlanLast(p),t=localDate(),nr=p.restAt&&auPlanNext(p),gp=auGap(p)+((nr&&p.restAt[nr.k])||0);if(!L)return t;if(L.date===t){const d=new Date();d.setDate(d.getDate()+gp);return localDate(d);}
+function auPlanDate(p){const L=auPlanLast(p),t=localDate(),nr=p.restAt&&auPlanNext(p),om=p.recov&&L&&/(LIGHT|MEDIUM|HEAVY)$/.exec(L.name||""),gp=om?p.recov[om[1]]:auGap(p)+((nr&&p.restAt[nr.k])||0);if(!L)return t;if(L.date===t){const d=new Date();d.setDate(d.getDate()+gp);return localDate(d);}
   const d=new Date(L.date+"T12:00:00");d.setDate(d.getDate()+gp);const x=localDate(d);return x<t?t:x;}
 function auPlanStart(p,n){if(p.rebuild)p.rebuild();const w=p.weeks[n.w],d=w.days[n.d];authSetWeek(p,n.w);
   startWorkout({name:d.name,focus:p.name+" · "+w.name,ex:d.ex,sec:p.sec||"body",rest:d.rest||w.rest||p.rest,au:{id:p.id,w:n.w},planR:d.planR?1:0,fixed:p.sec==="pwr"?1:0,wPlan:p.rebuild?1:0},!!p.computed);}
@@ -11127,7 +11143,50 @@ const P5_PROG={id:"pl5",plan:1,computed:1,lvl:2,sec:"pwr",eb:"Пауэрлифт
   desc:"Восьминедельный силовой цикл: веса считаются от твоего 1ПМ (задай в «Рабочих весах»). Пн — акцент присед, Ср — жим, Пт — становая. Недели 5–6 выход на пик, неделя 7 разгрузка, неделя 8 — проходка.",
   rebuild(){this.weeks=[1,2,3,4,5,6,7,8].map(n=>({name:"Неделя "+n,days:[plDay(n,0),plDay(n,1),plDay(n,2)].filter(Boolean).map(d=>({name:"5×5 · Н"+n+" · "+d.name,focus:d.focus,ex:d.ex}))}));this.days=this.weeks[0].days;this._seq=null;this.total=auTotal(this);}};
 P5_PROG.rebuild();
-const AU_EXTRA=[BODY[0],STREET_PROG,STREET_PROGS[0],STREET_PROGS[1],STREET_PROGS[2],TA_PROG,P5_PROG];
+/* ===================== ОПЕРАЦИЯ ВОЛНА — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
+   Движок общий (plan + cyc): позиция = число сохранённых тренировок программы. Веса — обычная двойная прогрессия;
+   у каждого режима своё имя упражнения («· LIGHT / MEDIUM / HEAVY»), поэтому и своя история. */
+const OW_RE=/ · (LIGHT|MEDIUM|HEAVY)$/;
+const OW_M=[{k:"LIGHT",c:"🟢",reps:15,rest:90,rir:"2–3",rec:"24 ч",days:1},{k:"MEDIUM",c:"🟠",reps:10,rest:120,rir:"1–2",rec:"48 ч",days:2},{k:"HEAVY",c:"🔴",reps:6,rest:180,rir:"0–1",rec:"48–72 ч",days:2}];
+/* [название, подходы, ориентир веса] · 0 — только свой вес, null — свой вес с возможным отягощением */
+const OW_D=[["Грудь",[["Отжимания на брусьях",4,null],["Разведение гантелей на наклонной скамье",3,10]]],
+ ["Ноги",[["Приседания со штангой",4,60],["Сгибание ног лёжа",3,30]]],
+ ["Спина",[["Подтягивания",4,null],["Тяга нижнего блока",3,40]]],
+ ["Руки и плечи",[["Жим гантелей сидя",4,16],["Махи гантелями в стороны",3,8],["Подъём EZ-штанги на бицепс",4,25],["Жим лёжа узким хватом",4,50]]]];
+function owNote(n,m){const heavyBase=m.k==="HEAVY"&&/присед|жим|брусь|подтяг/i.test(n);
+  let t="RIR "+m.rir+" (столько повторов остаётся в запасе). "+(heavyBase?"Минимум один повтор в запасе, технику не ломай.":"Вес не поднимай ценой техники.");
+  if(/брусь|подтяг/i.test(n))t+=m.k==="LIGHT"?(/брусь/i.test(n)?" Свой вес; тяжело — «⇄ Заменить» на тренажёр для брусьев.":" Свой вес; тяжело — «⇄ Заменить» на гравитрон или резину."):m.k==="MEDIUM"?" В основном свой вес, в поле «Вес» — только доп. отягощение.":" Сделал все повторы с запасом — добавь отягощение (только доп. вес, без массы тела).";
+  return t;}
+const OW_DAYS=[].concat(...OW_M.map(m=>OW_D.map(([g,L])=>({name:m.c+" "+g+" · "+m.k,focus:m.reps+" повт.",rest:m.rest,ex:L.map(([n,sets,w])=>X(n+" · "+m.k,sets,m.reps,w,owNote(n,m),m.rest))}))));
+const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"ОПЕРАЦИЯ ВОЛНА",meta:"OPERATION WAVE · 4 дня · 15 → 10 → 6",
+  desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
+  recov:{LIGHT:1,MEDIUM:2,HEAVY:2},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
+OW_PROG.days=OW_DAYS;
+/* анимации: для имён с режимом и для возможных замен */
+OW_DAYS.forEach(d=>d.ex.forEach(e=>{try{const mode=e[0].split(" · ")[1],b=wsubBase(e[0]);if(MEDIA[b])MEDIA[e[0]]=MEDIA[b];
+  wsubAlts(e[0]).forEach(a=>{const src=MEDIA[a.n]||(a.m?{v:"media/"+a.m+".mp4?v=2",p:"media/"+a.m+".jpg"}:null);if(src)MEDIA[a.n+" · "+mode]=src;});}catch(err){console.error(err);}}));
+/* экран программы: цикл, номер тренировки, следующая, восстановление, история весов */
+function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!!(st.act&&st.act[p.id]),pos=act?auPos(p):0,cyc=Math.floor(pos/12)+1,num=pos%12,D=OW_DAYS[num],m=OW_M[Math.floor(num/4)];
+  const card=document.createElement("div");card.className="card au-prog";card.id="owCard";
+  card.innerHTML=`<div class="au-pr-h"><b>Цикл ${cyc} · тренировка ${num+1} из 12</b><span class="num">циклов: ${Math.floor(pos/12)}</span></div><div class="au-bar"><i style="width:${Math.round(num/12*100)}%"></i></div>
+    <p class="au-note" style="margin:0">${D.name} · ${m.reps} повторов · всего тренировок: ${pos}<br>Восстановление после неё — ${m.rec} (рекомендация, начать можно раньше).</p><div class="au-plan"></div>`;
+  w.appendChild(card);const pb=card.querySelector(".au-plan");
+  if(!act){const had=auCount(p.id);
+    pb.innerHTML=`<button class="btn au-start" type="button">Начать программу</button>${had?`<button class="btn btn-alt au-cont" type="button">Продолжить: уже сделано ${had}</button>`:""}`;
+    const go=base=>{const v=auSt();v.act=v.act||{};v.act[p.id]={start:localDate(),base:base};auSave(v);owRender(p);try{renderDashActive();}catch(e){}toast("«"+p.name+"» — активная программа");};
+    pb.querySelector(".au-start").onclick=()=>go(had);if(pb.querySelector(".au-cont"))pb.querySelector(".au-cont").onclick=()=>go(0);}
+  else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
+    pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>auPlanStart(p,auPlanNext(p));pb.appendChild(mpEndBtn("au:"+p.id));}
+  const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
+  plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map(e=>wsubBase(e[0])+" "+e[1]+"×"+e[2]).join(" · ")}</small></div>`).join("");
+  w.appendChild(plan);
+  const H={};safe.get().forEach(h=>{if(!h||!h.au||h.au.id!==p.id||!h.log)return;Object.keys(h.log).forEach(n=>{const d=h.log[n].filter(x=>x.done&&x.r>0);if(!d.length)return;(H[n]=H[n]||[]).push({w:Math.max(...d.map(x=>x.w||0)),r:d.map(x=>x.r).join("/")});});});
+  const hist=document.createElement("div");hist.className="card";hist.id="owHist";
+  const names=Object.keys(H);
+  hist.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">История рабочих весов</h3>`+(names.length?OW_M.map(md=>{const L=names.filter(n=>n.endsWith(" · "+md.k));return L.length?`<p class="bb-lbl">${md.c} ${md.k}</p>`+L.map(n=>`<div style="padding:4px 0"><b>${wsubBase(n)}</b><br><small>${H[n].slice(-4).map(x=>(x.w>0?fmtW(x.w)+" кг · ":"")+x.r).join(" → ")}</small></div>`).join(""):"";}).join(""):`<p class="au-note" style="margin:0">Появится после первой тренировки.</p>`);
+  w.appendChild(hist);}
+{const _ar=authRender;authRender=function(p){if(p&&p.id==="opwave")return owRender(p);return _ar.apply(this,arguments);};}
+const AU_EXTRA=[BODY[0],STREET_PROG,STREET_PROGS[0],STREET_PROGS[1],STREET_PROGS[2],TA_PROG,P5_PROG,OW_PROG];
 
 /* ===================== СВОИ НАЗВАНИЯ ПРОГРАММ =====================
    Имя · тип нагрузки; слоган — первой строкой описания. Внутренние id не меняются: прогресс и история на месте.

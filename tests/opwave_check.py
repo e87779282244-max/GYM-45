@@ -1,0 +1,63 @@
+# «ОПЕРАЦИЯ ВОЛНА»: 12 тренировок по кругу, контрольные цифры, отдельная память весов режимов, прогрессия, брусья/подтягивания, замены, черновик.
+# Запуск: python3 tests/opwave_check.py index.html [папка_скриншотов]
+import asyncio,sys,os,shutil,tempfile,http.server,threading,functools
+from playwright.async_api import async_playwright
+H=os.path.abspath(sys.argv[1]);O=sys.argv[2] if len(sys.argv)>2 else None;tmp=tempfile.mkdtemp();shutil.copy(H,tmp+'/index.html');os.symlink(os.path.dirname(H)+'/media',tmp+'/media')
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=tmp));threading.Thread(target=srv.serve_forever,daemon=True).start()
+R=[]
+def ok(n,c,x=''):R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n+(' · '+str(x) if x!='' else ''))
+# одна тренировка: запустить следующую по порядку, отметить всё, подставить вес, сохранить
+RUN="""([w,fail])=>{const p=OW_PROG,n=auPlanNext(p);auPlanStart(p,n);el('dayStart').click();
+ const name=current.program.name,start=current.sets.map(s=>s.map(x=>x.w)),why=Object.assign({},current.why||{});
+ current.sets.forEach((se,i)=>se.forEach((s,j)=>{s.done=!s.warm;s.r=fail&&j===0?current.program.ex[i][2]-2:current.program.ex[i][2];if(w!=null&&!(s.w>0))s.w=w;}));
+ current.rirEx={};finishWorkout();el('coolModal').hidden=true;el('gvtModal').hidden=true;return {name,start,why};}"""
+async def m():
+  async with async_playwright() as p:
+    b=await p.chromium.launch();ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2);pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));E=pg.evaluate
+    URL=f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+    async def load():
+      await pg.wait_for_timeout(500);await E("el('login').style.display='none'")
+    await pg.goto(URL);await load()
+    ok('12 тренировок, порядок групп и режимов',await E("OW_DAYS.length===12&&OW_DAYS.every((d,i)=>d.name.includes(['Грудь','Ноги','Спина','Руки и плечи'][i%4])&&d.name.endsWith(['LIGHT','MEDIUM','HEAVY'][Math.floor(i/4)]))"))
+    got=await E("[0,4,8].map(k=>{const D=OW_DAYS.slice(k,k+4).flatMap(d=>d.ex);return [D.reduce((a,e)=>a+e[1],0),D.reduce((a,e)=>a+e[1]*e[2],0)]})")
+    ok('подходы 36/36/36, повторы 540/360/216',got==[[36,540],[36,360],[36,216]],got)
+    ok('10 упражнений, отдых 90/120/180',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===10&&OW_DAYS.every((d,i)=>d.ex.every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
+    no=await E("OW_DAYS.flatMap(d=>d.ex.map(e=>e[0])).filter(n=>!MEDIA[n])");ok('анимации у всех упражнений',not no,no)
+    await E("show('body')");await E("authOpen(OW_PROG)");await pg.wait_for_timeout(200)
+    if O:await pg.screenshot(path=O+'/ow_prog.png')
+    await E("document.querySelector('#owCard .au-start').click()")
+    names=[]
+    for i in range(13):
+      r=await E(RUN,[20+10*(i//4),False]);names.append(r['name'])
+    ok('12 тренировок по порядку, 13-я — новый цикл',names[:12]==await E("OW_DAYS.map(d=>d.name)") and names[12]==names[0],names[12])
+    ok('счётчик: цикл 2, позиция 13',await E("auPos(OW_PROG)===13"))
+    W=await E("['LIGHT','MEDIUM','HEAVY'].map(k=>{const r=lastResult('Приседания со штангой · '+k);return r.sets[0].w})")
+    ok('веса режимов независимы, вырос только LIGHT после 13-й (другой день — ноги не тронуты)',W==[20,30,40],W)
+    r=await E(RUN,[None,False])   # 14: ноги LIGHT, цикл 2
+    ok('успех → +шаг в том же режиме (присед 20 → выше), вес MEDIUM/HEAVY не подставлен',20<r['start'][0][0]<=25,[r['start'],r['why']])
+    for i in range(3):await E(RUN,[None,False])
+    r=await E(RUN,[None,True])    # 18: ноги MEDIUM, недобор
+    ok('MEDIUM берёт свой прошлый вес',r['start'][0][0]==32.5,r['start'])
+    for i in range(11):await E(RUN,[None,False])
+    r=await E(RUN,[None,False])   # 30: ноги MEDIUM после недобора
+    ok('после недобора вес тот же',r['start'][0][0]==32.5,r['start'])
+    h=await E("lastResult('Подтягивания · LIGHT')")
+    ok('подтягивания: свой вес не считается отягощением',h and await E("prSug(OW_DAYS[2].ex[0],{au:{id:'opwave'},sec:'body'},{au:'opwave',sets:[{r:15,w:0},{r:15,w:0},{r:15,w:0},{r:15,w:0}]})===null"))
+    s=await E("prSug(OW_DAYS[10].ex[0],{au:{id:'opwave'},sec:'body'},{au:'opwave',sets:[{r:6,w:10},{r:6,w:10},{r:6,w:10},{r:6,w:10}]})")
+    ok('HEAVY с отягощением: 10 → 12,5',s and s['w'][0]==12.5,s)
+    await E("el('login').style.display='none';authOpen(OW_PROG)");await pg.wait_for_timeout(200)
+    ok('история весов на экране программы',await E("/LIGHT/.test(el('owHist').innerText)&&/HEAVY/.test(el('owHist').innerText)"))
+    if O:await pg.screenshot(path=O+'/ow_hist.png',full_page=True)
+    # черновик, двойное «Завершить», перезагрузка
+    n0=await E("safe.get().length");await E("auPlanStart(OW_PROG,auPlanNext(OW_PROG));el('dayStart').click();current.sets[0][0].done=true;saveDraft()");nm=await E("current.program.name")
+    if O:await pg.screenshot(path=O+'/ow_work.png')
+    await pg.reload();await load()
+    ok('после перезагрузки: позиция та же, черновик на месте',await E(f"safe.get().length==={n0}&&!!current&&current.program.name==={nm!r}&&current.sets[0][0].done"),await E("current&&current.program.name"))
+    await E("finishWorkout();finishWorkout()")
+    ok('двойное «Завершить» — одна запись',await E(f"safe.get().length==={n0}+1"))
+    # замены
+    alt=await E("wsubAlts('Приседания со штангой · LIGHT').map(a=>a.n)");ok('в замене приседа есть выпады',alt[0]=='Выпады со штангой',alt[:3])
+    await E("el('coolModal').hidden=true;startWorkout({name:OW_DAYS[1].name,focus:'т',sec:'body',ex:OW_DAYS[1].ex,au:{id:'opwave',w:0}},false);el('dayStart').click();wsubDo(0,'Выпады со штангой','once')")
+    ok('замена сохраняет режим и анимацию',await E("current.program.ex[0][0]==='Выпады со штангой · LIGHT'&&!!MEDIA[current.program.ex[0][0]]"),await E("current.program.ex[0][0]"))
+    ok('без ошибок JS',not errs,errs[:3]);await b.close()
+asyncio.run(m());print(f'{sum(R)}/{len(R)}'+(' PASS' if all(R) else ''))
