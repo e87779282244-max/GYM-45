@@ -2004,7 +2004,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 13.12.2026, 19:30</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 13.12.2026, 19:35</p>
     </div>
   </section>
 
@@ -9504,6 +9504,7 @@ function coolDay(){const old=el("dayCool");if(old)old.remove();if(!dayView||!coo
   L.forEach(id=>{const X=CL_X[id],b=document.createElement("button");b.type="button";b.className="day-row";
     b.innerHTML=`<span class="day-n">✓</span><span class="day-th"><img src="media/${id}.jpg" alt="" loading="lazy"></span><span class="day-tx"><b></b><span>${X[2]?"по 30 с на сторону":"1 мин"}</span></span><span class="day-st">▶</span>`;
     b.querySelector("b").textContent=X[0];b.onclick=()=>openMedia("Заминка · "+id);w.appendChild(b);});
+  const go=document.createElement("button");go.type="button";go.className="btn btn-alt";go.id="dayCoolGo";go.textContent="Начать заминку";go.onclick=()=>coolStart(L);w.appendChild(go);
   el("dayList").after(w);}
 {const _rd=renderDay;renderDay=function(){_rd();try{coolDay();}catch(e){console.error(e);}};}
 /* предложение после сохранения тренировки */
@@ -9517,20 +9518,29 @@ function coolOffer(L,title){const m=el("coolModal");m.innerHTML=`<div class="car
   if(L&&L.length&&!current&&c)setTimeout(()=>coolOffer(L),350);};}
 /* проигрыватель заминки: анимация, таймер, смена стороны */
 let CL=null;
+/* заминка переживает выгрузку приложения: место запоминается (ключ временный, в копии и облако не идёт) */
+const CL_K="g45_cool",CL_TTL=3*3600e3;
+function coolSave(){try{if(CL)localStorage.setItem(CL_K,JSON.stringify({L:CL.L,i:CL.i,t:CL.t,at:Date.now()}));}catch(e){}}
+function coolRestore(){try{if(CL)return;const x=JSON.parse(localStorage.getItem(CL_K)||"null");if(!x)return;
+  if(!(Date.now()-x.at<CL_TTL)||!Array.isArray(x.L)||!x.L.every(id=>CL_X[id])||!CL_X[x.L[x.i]]){localStorage.removeItem(CL_K);return;}
+  coolStart(x.L);CL.i=x.i;coolShow();CL.t=x.t>0?x.t:60;CL.run=false;coolTime();
+  if(CL_X[CL.L[CL.i]][2]&&CL.t<=30)el("clSide").textContent="Смени сторону";coolSave();}catch(e){console.error(e);}}
 function coolStart(L){CL={L:L,i:0,t:60,run:true,tm:null};el("coolPlay").hidden=false;coolShow();
   CL.tm=setInterval(()=>{if(!CL||!CL.run)return;CL.t--;const X=CL_X[CL.L[CL.i]];
     if(X[2]&&CL.t===30){try{beep(880,0.15,0.3);}catch(e){}el("clSide").textContent="Смени сторону";}
-    if(CL.t<=0){try{beep(1046,0.2,0.35);}catch(e){}coolNext();return;}coolTime();},1000);}
+    if(CL.t<=0){try{beep(1046,0.2,0.35);}catch(e){}coolNext();return;}coolTime();coolSave();},1000);}
 function coolTime(){const t=Math.max(0,CL.t);el("clTime").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");el("clPause").textContent=CL.run?"Пауза":"Продолжить";}
 function coolShow(){const id=CL.L[CL.i],X=CL_X[id],v=el("clVid");
   el("clStep").textContent="Заминка · "+(CL.i+1)+" из "+CL.L.length;el("clName").textContent=X[0];el("clHint").textContent=X[1];
   el("clSide").textContent=X[2]?"Первая сторона · 30 с":"";v.poster="media/"+id+".jpg";v.src="media/"+id+".mp4?v=1";try{v.play().catch(()=>{});}catch(e){}
-  el("clNext").textContent=CL.i<CL.L.length-1?"Следующее ›":"Завершить";coolTime();}
+  el("clNext").textContent=CL.i<CL.L.length-1?"Следующее ›":"Завершить";coolTime();coolSave();}
 function coolNext(){if(!CL)return;if(CL.i>=CL.L.length-1){coolStop();toast("Заминка выполнена");return;}CL.i++;CL.t=60;coolShow();}
-function coolStop(){if(CL&&CL.tm)clearInterval(CL.tm);CL=null;const v=el("clVid");try{v.pause();}catch(e){}v.removeAttribute("src");el("coolPlay").hidden=true;}
+function coolStop(){if(CL&&CL.tm)clearInterval(CL.tm);CL=null;try{localStorage.removeItem(CL_K);}catch(e){}const v=el("clVid");try{v.pause();}catch(e){}v.removeAttribute("src");el("coolPlay").hidden=true;}
 el("clNext").onclick=()=>coolNext();
-el("clPause").onclick=()=>{if(CL){CL.run=!CL.run;coolTime();}};
+el("clPause").onclick=()=>{if(CL){CL.run=!CL.run;coolTime();coolSave();}};
 el("clSkip").onclick=()=>coolStop();
+document.addEventListener("visibilitychange",()=>{if(document.hidden)coolSave();});
+setTimeout(coolRestore,400);
 /* ---------- ПЕРЕХОД МЕЖДУ ПРОГРАММАМИ БОДИБИЛДИНГА ----------
    1) Старт новой программы: лучший результат упражнения за 6 недель → расчётный максимум → вес под новый диапазон повторов, −10 %
       (после перерыва больше 2 недель — −18 %). Записи GVT и лёгкой недели как образец не берём.
