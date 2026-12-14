@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 15:47</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 15:59</p>
     </div>
   </section>
 
@@ -11183,6 +11183,8 @@ OW_DAYS.slice(4,8).forEach((d,g)=>{const a=OW_MED[g];if(a)d.ex.splice(d.ex.lengt
 {const E=OW_DAYS[7].ex,i=E.findIndex(e=>/^Подъём EZ-штанги/.test(e[0])),x=E[i],y=E[i+1];x[6]=10;x[5]="Суперсет: сразу → жим узким хватом, отдых после пары. "+x[5];y[5]="Суперсет с бицепсом: после пары отдых 2 мин. "+y[5];}
 /* средние ноги: бицепсу бедра 4 подхода */
 OW_DAYS[5].ex.find(e=>/^Сгибание ног/.test(e[0]))[1]=4;
+/* средние ноги: гиперэкстензия после сгибаний — вторая нагрузка на бицепс бедра */
+{const E=OW_DAYS[5].ex,i=E.findIndex(e=>/^Сгибание ног/.test(e[0]));E.splice(i+1,0,X("Гиперэкстензия · MEDIUM",3,12,0,"RIR 1–2. Свой вес; легко — добавь блин у груди (в поле «Вес» только он). Вверху не переразгибай поясницу.",120));}
 /* средние плечи: махи в стороны 4×12 */
 {const x=OW_DAYS[7].ex.find(e=>/^Махи гантелями в стороны/.test(e[0]));x[1]=4;x[2]=12;}
 /* средние подтягивания — лесенка вверх и вниз; своя прогрессия: прошёл всю — +2,5 кг */
@@ -11636,7 +11638,7 @@ function owTestStart(base){const bw=wKind(base)==="bw";
 /* «Цунами», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
    [упражнение, чего не хватало, что заменить в списке] */
 {const FIX={"Подтягивания":["pullDb","Подтягивания с отклонением"],"Тяга нижнего блока":["ausRow","Тяга нижнего блока сидя"],"Подъём EZ-штанги на бицепс":["pullChin","Сгибание Зоттмана сидя"],"Разгибания ног в тренажёре":["lunge","Разгибание одной ноги в тренажёре",1]};
-  const _wa=wsubAlts;wsubAlts=function(n){const L=_wa.apply(this,arguments),f=OW_RE.test(n)&&FIX[wsubBase(n)];if(!f||!G2X[f[0]])return L;
+  const _wa=wsubAlts;wsubAlts=function(n){let L=_wa.apply(this,arguments);if(OW_RE.test(n)&&wsubBase(n)==="Гиперэкстензия")L=[["gluteKick","блок"],["lcurlSeat","тренажёр"],["hipThr","штанга"]].filter(k=>G2X[k[0]]).map(([k,eq])=>({n:G2X[k].n,eq,m:G2X[k].m})).concat(L.filter(a=>!/тяга/i.test(a.n)));const f=OW_RE.test(n)&&FIX[wsubBase(n)];if(!f||!G2X[f[0]])return L;
     const out=L.filter(a=>a.n!==f[1]);out[f[2]?"unshift":"push"]({n:G2X[f[0]].n,eq:g2Eq(f[0]),m:G2X[f[0]].m});return out;};
   OW_DAYS.forEach(d=>d.ex.forEach(e=>{const mode=e[0].split(" · ")[1];wsubAlts(e[0]).forEach(a=>{const src=MEDIA[a.n]||(a.m?{v:"media/"+a.m+".mp4?v=2",p:"media/"+a.m+".jpg"}:null);if(src)MEDIA[a.n+" · "+mode]=src;});}));}
 
