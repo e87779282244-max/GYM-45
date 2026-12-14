@@ -34,13 +34,13 @@ async def m():
     W=await E("['LIGHT','MEDIUM','HEAVY'].map(k=>{const r=lastResult('Приседания со штангой · '+k);return r.sets[0].w})")
     ok('веса режимов независимы, вырос только LIGHT после 13-й (другой день — ноги не тронуты)',W==[20,30,40],W)
     r=await E(RUN,[None,False])   # 14: ноги LIGHT, цикл 2
-    ok('успех → +шаг в том же режиме (присед 20 → выше), вес MEDIUM/HEAVY не подставлен',20<r['start'][0][0]<=25,[r['start'],r['why']])
+    ok('успех → +шаг в том же режиме (присед 20 → выше), вес MEDIUM/HEAVY не подставлен',r['start'][1][0]==25,[r['start'],r['why']])
     for i in range(3):await E(RUN,[None,False])
     r=await E(RUN,[None,True])    # 18: ноги MEDIUM, недобор
-    ok('MEDIUM берёт свой прошлый вес',r['start'][0][0]==32.5,r['start'])
+    ok('MEDIUM берёт свой прошлый вес',r['start'][1][0]==35,r['start'])
     for i in range(11):await E(RUN,[None,False])
     r=await E(RUN,[None,False])   # 30: ноги MEDIUM после недобора
-    ok('после недобора вес тот же',r['start'][0][0]==32.5,r['start'])
+    ok('после недобора вес тот же',r['start'][1][0]==35,r['start'])
     h=await E("lastResult('Подтягивания · LIGHT')")
     ok('подтягивания: свой вес не считается отягощением',h and await E("prSug(OW_DAYS[2].ex[0],{au:{id:'opwave'},sec:'body'},{au:'opwave',sets:[{r:15,w:0},{r:15,w:0},{r:15,w:0},{r:15,w:0}]})===null"))
     s=await E("prSug(OW_DAYS[10].ex[0],{au:{id:'opwave'},sec:'body'},{au:'opwave',sets:[{r:6,w:10},{r:6,w:10},{r:6,w:10},{r:6,w:10}]})")
@@ -50,6 +50,29 @@ async def m():
     if O:await pg.screenshot(path=O+'/ow_hist.png',full_page=True)
     k=await E("(()=>{const L=anKeyLifts(anRecs()).find(x=>x.t==='Присед');return L&&L.n})()")
     ok('ключевое движение «Присед»: только HEAVY, лёгкие дни не тянут график вниз',k=='Приседания со штангой · HEAVY',k)
+    # первое упражнение считается от тяжёлого дня: 85 / 70 / 60 % от 1ПМ
+    PL="(k)=>{const d=OW_DAYS[k],p={au:{id:'opwave'},sec:'body',ex:d.ex,name:d.name};const r=prSug(d.ex[0],p,lastResult(d.ex[0][0]));return r&&r.w&&r.w[0]}"
+    H=lambda n,w,r:"{au:{id:'opwave',w:0},name:'x',date:'2026-12-01',log:{'%s':[%s]}}"%(n,','.join(['{w:%s,r:%d,done:true}'%(w,r)]*3))
+    await E("safe.set([%s])"%H('Приседания со штангой · HEAVY',85,2))
+    w=[await E(PL,k) for k in (1,5,9)];ok('недобор в тяжёлый: 85 → лёгкий 60, средний 70',w[:2]==[60,70],w)
+    await E("safe.set([%s])"%H('Приседания со штангой · HEAVY',85,3))
+    w=[await E(PL,k) for k in (1,5)];ok('все 3×3 → тяжёлый 87,5, за ним лёгкий и средний',w==[62.5,72.5],w)
+    await E("safe.set([]);rmRegSet({'Приседания со штангой':100})")
+    w=[await E(PL,k) for k in (1,5,9)];ok('без тяжёлого дня — от 1ПМ из «Рабочих весов»: 60/70/85',w==[60,70,85],w)
+    await E("rmRegSet({});safe.set([%s])"%H('Подтягивания · HEAVY',0,3))
+    w=[await E(PL,k) for k in (2,6)];ok('подтягивания без отягощения: лёгкий и средний своим весом',w==[0,0] or w==[None,None],w)
+    ok('вспомогательные не трогаем',await E("(()=>{const d=OW_DAYS[5];safe.set([]);return prSug(d.ex[1],{au:{id:'opwave'},sec:'body',ex:d.ex},{au:'opwave',sets:[{r:10,w:40},{r:10,w:40},{r:10,w:40}]}).w[0]===45})()"))
+    await E("safe.set([])")
+    # проходка раз в 12 недель
+    await E("safe.set([{au:{id:'opwave',w:0},name:'x',date:localDate(new Date(Date.now()-90*864e5)),log:{}}].concat(Array.from({length:8},(_,i)=>({au:{id:'opwave',w:0},name:'y',date:'2026-12-01',log:i?{}:{'Приседания со штангой · HEAVY':[{w:85,r:3,done:true},{w:85,r:3,done:true},{w:85,r:3,done:true}]}}))));const v=auSt();v.act=v.act||{};v.act.opwave={start:'2026-09-01',base:0};auSave(v);el('gvtModal').hidden=true;current=null;clearDraft();show('body');authOpen(OW_PROG)")
+    ok('12 недель прошло, следующий тяжёлый — совет и кнопка проходки',await E("!!el('owTest')&&el('owTest').innerText.includes('пора на проходку')"),await E("auPos(OW_PROG)%12"))
+    await E("owTestStart('Приседания со штангой')")
+    w=await E("current.sets[0].map(s=>s.w)");ok('проходка: 50/65/80 % разминка, одиночные 90/97,5/102,5 %',w==[50,65,80,90,97.5,102.5],w)
+    await E("current.sets[0].forEach(s=>s.done=true);finishWorkout()");await pg.wait_for_timeout(200)
+    ok('лучший вес записан в 1ПМ',await E("rmReg()['Приседания со штангой']===102.5&&rmMeta()['Приседания со штангой'].src==='Проходка'"))
+    w=[await E(PL,k) for k in (1,5,9)];ok('после проходки веса 60/70/85 % от нового 1ПМ',w==[62.5,72.5,87.5],w)
+    ok('в очередь «Цунами» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
+    await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);rmRegSet({});current=null;clearDraft();restStop()")
     # лесенка тяжёлого дня
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);current=null;clearDraft();startWorkout({name:OW_DAYS[9].name,focus:'т',sec:'body',ex:OW_DAYS[9].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
     g=await E("[current.sets[0].map(s=>s.r),current.sets[0].filter(s=>s.warm).length,current.sets[1].length]")

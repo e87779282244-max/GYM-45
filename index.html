@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 12:36</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 12:44</p>
     </div>
   </section>
 
@@ -8655,7 +8655,7 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
 <table><tr><th>Режим</th><th>Повт.</th><th>Запас</th><th>Отдых</th><th>Восстановление</th></tr><tr><td>🟢 LIGHT</td><td>15</td><td>2–3</td><td>90 с</td><td>24 ч</td></tr><tr><td>🟠 MEDIUM</td><td>10</td><td>1–2</td><td>120 с</td><td>48 ч</td></tr><tr><td>🔴 HEAVY</td><td>6</td><td>0–1</td><td>180 с</td><td>72 ч</td></tr></table>
 <h4>Прогрессия</h4>
-<p>У каждого режима свой вес. Сделал все повторы во всех подходах — в следующий раз в этом же режиме вес на шаг больше. Не сделал — вес тот же.</p>
+<p><b>Первое упражнение дня</b> считается от тяжёлого дня: 1ПМ = тяжёлый вес ÷ 0,85, лёгкий — 60 % от 1ПМ, средний — 70 %. Сделал все 3×3 — тяжёлый вес растёт на шаг, лёгкий и средний подтягиваются за ним. Раз в 12 недель на тяжёлом дне приложение посоветует проходку.</p>\n<p><b>Остальные упражнения:</b> у каждого режима свой вес. Сделал все повторы во всех подходах — в следующий раз в этом же режиме вес на шаг больше. Не сделал — вес тот же.</p>
 <h4>Порядок</h4>
 <p>Следующая тренировка открывается после сохранения предыдущей. Пропущенные дни порядок не сбивают. Разминочные подходы в счёт не идут.</p>`,wave9:`<h3>Как делать «Девятый вал»</h3>
 <p>Волна: нагрузка меняется каждую неделю, поэтому под каждую связку «подходы × повторы» у приложения свой вес.</p>
@@ -11570,6 +11570,51 @@ function owLadFill(){if(!current||!owLadOn(current.program))return false;const S
     /* отдых на подводящих короче рабочего */
     c.querySelectorAll(".chk").forEach(b=>b.addEventListener("click",()=>{const x=S[+b.dataset.s];if(x&&x.warm&&x.done)restStart(OW_LAD_REST);}));}catch(e){console.error(e);}};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{if(owLadOn(p)&&p.ex[0]===e)r.extra=(r.extra||"")+" · + лесенка 6 подводящих";}catch(err){}return r;};}
+
+/* «Цунами», первое упражнение дня: всё считается от тяжёлого дня. Тяжёлый ≈ 85 % от 1ПМ, средний 70 %, лёгкий 60 %.
+   Пока тяжёлого дня не было — 1ПМ из «Рабочих весов», а нет и его — обычная память режима. */
+const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
+{const _ps=prSug;prSug=function(e,p,pr){try{const r=owPct(e,p);if(r)return r;}catch(err){console.error(err);}return _ps.apply(this,arguments);};
+  function owPct(e,p){if(!p||!p.au||p.au.id!=="opwave"||!p.ex||p.ex[0]!==e)return null;
+    const m=OW_RE.exec(e[0]);if(!m)return null;const mode=m[1],base=wsubBase(e[0]),bw=wKind(e[0])==="bw",ns=rScaleSets(e[1],e),reps=parseInt(e[2],10);
+    if(/гравитрон|резин|тренаж[её]р для брусьев/i.test(base))return null;
+    const hn=base+" · HEAVY",hp=lastResult(hn),rm=+((rmReg()||{})[base]||0);let one=0,from="";
+    const ma=rmMeta()[base],fresh=rm>0&&hp&&ma&&ma.at&&localDate(new Date(ma.at))>=hp.date;
+    if(fresh){const B=bw?bodyW():0;if(bw&&!(B>0))return null;one=B+rm;from=(ma.src||"«Рабочие веса»").toLowerCase();}
+    else if(mode!=="HEAVY"&&hp){const he=[hn,3,3,e[3],null,"",0,180],sg=_ps(he,{au:{id:"opwave"},sec:"body",ex:[he]},hp);
+      const H=sg&&sg.w?sg.w[0]:Math.max(...hp.sets.map(x=>x.w||0));
+      if(bw){const B=bodyW();if(!(B>0))return null;one=(B+H)/OW_PCT.HEAVY;}else if(H>0)one=H/OW_PCT.HEAVY;
+      from="тяжёлый день "+(H>0?fmtW(H)+" кг":"своим весом");}
+    else if(!bw&&rm>0&&(mode!=="HEAVY"||!hp)){one=rm;from="«Рабочие веса»";}
+    if(!(one>0))return null;
+    const t=one*OW_PCT[mode];let w=bw?(t>bodyW()?wSnapStep(t-bodyW(),2.5,"down"):0):wFit(t,e[0],"near");
+    return {w:Array(ns).fill(w),r:Array(ns).fill(reps),why:Math.round(OW_PCT[mode]*100)+" % от 1ПМ ≈ "+fmtW(Math.round(one))+" кг"+(bw?" (вместе с телом)":"")+" ("+from+"): "+(w>0?(bw?"доп. вес ":"")+fmtW(w)+" кг":"свой вес")};}}
+
+/* «Цунами»: раз в 12 недель (от начала программы или прошлой проходки) на тяжёлом дне советуем проходку. Только совет. */
+const OW_TEST_DAYS=84;
+function owTestDue(p,n){if(!(n>=8&&n<12))return null;const d=OW_DAYS[n],base=wsubBase(d.ex[0][0]);
+  const H=safe.get().filter(h=>h&&h.au&&h.au.id===p.id&&h.date);let from=H.length?H.reduce((a,h)=>h.date<a?h.date:a,H[0].date):((auSt().act||{})[p.id]||{}).start;
+  const m=rmMeta()[base];if(m&&m.at&&m.src==="Проходка"){const t=localDate(new Date(m.at));if(!from||t>from)from=t;}
+  if(!from)return null;const days=Math.round((Date.parse(localDate()+"T12:00")-Date.parse(from+"T12:00"))/864e5);
+  return days>=OW_TEST_DAYS?{base:base,weeks:Math.floor(days/7)}:null;}
+/* оценка 1ПМ для подбора весов проходки (у брусьев и подтягиваний — вместе с телом) */
+function owOne(base){const bw=wKind(base)==="bw",B=bw?bodyW():0,rm=+((rmReg()||{})[base]||0),hp=lastResult(base+" · HEAVY");
+  const H=hp?Math.max(...hp.sets.map(x=>x.w||0)):0;if(bw&&!(B>0))return 0;return hp&&(H>0||bw)?(B+H)/OW_PCT.HEAVY:rm>0?B+rm:0;}
+const OW_TEST=[[6,.5,1],[4,.65,1],[2,.8,1],[1,.9,0],[1,.975,0],[1,1.025,0]];
+function owTestStart(base){const bw=wKind(base)==="bw";
+  startWorkout({name:"Проходка · "+base,focus:"проходка",sec:"body",owTest:base,ex:[[base,3,1,null,[0,0,0],"Разминка 6-4-2, потом одиночные 90 → 97,5 → 102,5 %. Техника сломалась — дальше не добавляй. Жимы и присед — только со страховкой."+(bw?" В поле «Вес» — только доп. отягощение.":""),180]]},false);el("dayStart").click();}
+{const _bw=beginWorkout;beginWorkout=function(p,computed){_bw.apply(this,arguments);
+  try{const base=current&&current.program&&current.program.owTest;if(!base)return;const bw=wKind(base)==="bw",B=bw?bodyW():0,one=owOne(base);
+    current.why={};current.sets[0]=OW_TEST.map(([r,pc,warm])=>{const t=one*pc,w=!(one>0)?0:bw?(t>B?wSnapStep(t-B,2.5,"down"):0):wFit(t,base,"near");return warm?{w:w,r:r,done:false,warm:true}:{w:w,r:r,done:false};});
+    renderWorkout();saveDraft();}catch(e){console.error(e);}};}
+{const _or=owRender;owRender=function(p){_or.apply(this,arguments);try{const st=auSt();if(!(st.act&&st.act[p.id]))return;const due=owTestDue(p,auPos(p)%12);if(!due)return;
+  const b=document.createElement("div");b.className="card";b.id="owTest";
+  b.innerHTML=`<p class="au-note" style="margin:0 0 8px"><b>Прошло ${due.weeks} нед. — пора на проходку.</b> Сделай её вместо лесенки или отдельным днём: результат пересчитает все веса. Это совет, можно тренироваться как обычно.</p><button class="btn btn-alt" type="button"></button>`;
+  b.querySelector("button").textContent="Проходка: "+due.base;b.querySelector("button").onclick=()=>owTestStart(due.base);el("owCard").after(b);}catch(e){console.error(e);}};}
+{const _rw=renderWorkout;renderWorkout=function(){_rw.apply(this,arguments);
+  try{if(!current||current.idx!==0||!owLadOn(current.program))return;const c=el("exList").querySelector(".wk-card");if(!c||c.querySelector(".ow-due"))return;
+    const due=owTestDue(OW_PROG,auPos(OW_PROG)%12);if(!due)return;const d=document.createElement("div");d.className="prev-line pr-why ow-due";
+    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Цунами».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
 
 </script>
 
