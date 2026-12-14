@@ -20,10 +20,10 @@ async def m():
     await pg.goto(URL);await load()
     ok('12 тренировок, порядок групп и режимов',await E("OW_DAYS.length===12&&OW_DAYS.every((d,i)=>d.name.includes(['Грудь','Ноги','Спина','Руки и плечи'][i%4])&&d.name.endsWith(['LIGHT','MEDIUM','HEAVY'][Math.floor(i/4)]))"))
     got=await E("[0,4,8].map(k=>{const D=OW_DAYS.slice(k,k+4).flatMap(d=>d.ex);return [D.reduce((a,e)=>a+e[1],0),D.reduce((a,e)=>a+e[1]*e[2],0)]})")
-    ok('рабочие подходы 48/48/44, повторы 720/540/354 (с прессом)',got==[[48,720],[48,540],[44,354]],got)
+    ok('рабочие подходы 51/51/47, повторы 765/576/396 (с прессом)',got==[[51,765],[51,576],[47,396]],got)
     ok('каждая тренировка кончается прессом 3×15',await E("OW_DAYS.every(d=>{const e=d.ex[d.ex.length-1];return /^(Подъём ног в висе|Скручивания) · /.test(e[0])&&e[1]===3&&e[2]===15&&e[6]===60})"))
     ok('грудь: жим гантелей лёжа вместо разведений; тяжёлые жим 3×8, махи 3×10',await E("OW_DAYS[8].ex[1][0].startsWith('Жим гантелей лёжа')&&OW_DAYS[8].ex[1][2]===8&&OW_DAYS[11].ex[1][2]===10&&!OW_DAYS.some(d=>d.ex.some(e=>/Разведение/.test(e[0])))"))
-    ok('12 упражнений, отдых 90/120/180 (пресс 60)',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===12&&OW_DAYS.every((d,i)=>d.ex.slice(0,-1).every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
+    ok('13 упражнений, отдых 90/120/180 (пресс 60)',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===13&&OW_DAYS.every((d,i)=>d.ex.slice(0,-1).every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
     no=await E("OW_DAYS.flatMap(d=>d.ex.map(e=>e[0])).filter(n=>!MEDIA[n])");ok('анимации у всех упражнений',not no,no)
     await E("show('body')");await E("authOpen(OW_PROG)");await pg.wait_for_timeout(200)
     if O:await pg.screenshot(path=O+'/ow_prog.png')
@@ -82,6 +82,7 @@ async def m():
     for i in range(3):
       await E(f"goEx({i})");n+=await E("!!document.querySelector('#exList .wk-swap')")
     ok('кнопка «⇄ Заменить» у каждого упражнения',n==3,n);await E("current=null;clearDraft();restStop()")
+    ok('задние дельты в дне плеч 15/12/10; сгибание ног и тяга в тяжёлый 3×8',await E("[3,7,11].map(k=>OW_DAYS[k].ex.find(e=>e[0].startsWith('Махи гантелями в наклоне'))[2]).join()==='15,12,10'&&OW_DAYS[9].ex[1][2]===8&&OW_DAYS[10].ex[1][2]===8&&OW_DAYS[5].ex[1][2]===10"))
     # лесенка тяжёлого дня
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);current=null;clearDraft();startWorkout({name:OW_DAYS[9].name,focus:'т',sec:'body',ex:OW_DAYS[9].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
     g=await E("[current.sets[0].map(s=>s.r),current.sets[0].filter(s=>s.warm).length,current.sets[1].length]")
