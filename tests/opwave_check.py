@@ -20,8 +20,10 @@ async def m():
     await pg.goto(URL);await load()
     ok('12 тренировок, порядок групп и режимов',await E("OW_DAYS.length===12&&OW_DAYS.every((d,i)=>d.name.includes(['Грудь','Ноги','Спина','Руки и плечи'][i%4])&&d.name.endsWith(['LIGHT','MEDIUM','HEAVY'][Math.floor(i/4)]))"))
     got=await E("[0,4,8].map(k=>{const D=OW_DAYS.slice(k,k+4).flatMap(d=>d.ex);return [D.reduce((a,e)=>a+e[1],0),D.reduce((a,e)=>a+e[1]*e[2],0)]})")
-    ok('рабочие подходы 36/36/32, повторы 540/360/156 (тяжёлые: первое упражнение 3×3)',got==[[36,540],[36,360],[32,156]],got)
-    ok('10 упражнений, отдых 90/120/180',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===10&&OW_DAYS.every((d,i)=>d.ex.every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
+    ok('рабочие подходы 48/48/44, повторы 720/540/354 (с прессом)',got==[[48,720],[48,540],[44,354]],got)
+    ok('каждая тренировка кончается прессом 3×15',await E("OW_DAYS.every(d=>{const e=d.ex[d.ex.length-1];return /^(Подъём ног в висе|Скручивания) · /.test(e[0])&&e[1]===3&&e[2]===15&&e[6]===60})"))
+    ok('грудь: жим гантелей лёжа вместо разведений; тяжёлые жим 3×8, махи 3×10',await E("OW_DAYS[8].ex[1][0].startsWith('Жим гантелей лёжа')&&OW_DAYS[8].ex[1][2]===8&&OW_DAYS[11].ex[1][2]===10&&!OW_DAYS.some(d=>d.ex.some(e=>/Разведение/.test(e[0])))"))
+    ok('12 упражнений, отдых 90/120/180 (пресс 60)',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===12&&OW_DAYS.every((d,i)=>d.ex.slice(0,-1).every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
     no=await E("OW_DAYS.flatMap(d=>d.ex.map(e=>e[0])).filter(n=>!MEDIA[n])");ok('анимации у всех упражнений',not no,no)
     await E("show('body')");await E("authOpen(OW_PROG)");await pg.wait_for_timeout(200)
     if O:await pg.screenshot(path=O+'/ow_prog.png')
@@ -73,6 +75,13 @@ async def m():
     w=[await E(PL,k) for k in (1,5,9)];ok('после проходки веса 60/70/85 % от нового 1ПМ',w==[62.5,72.5,87.5],w)
     ok('в очередь «Цунами» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);rmRegSet({});current=null;clearDraft();restStop()")
+    bad=await E("(()=>{const bad=[];OW_DAYS.forEach(d=>d.ex.forEach(e=>{const L=wsubAlts(e[0]),q=L.map(a=>a.eq),b=wsubBase(e[0]);const free=q.some(x=>/штанга|гантели|гиря|блин/.test(x)),mach=q.some(x=>/тренажёр|блок/.test(x)),own=q.includes('свой вес');if(L.length<6||!free||!mach||(!own&&!/Махи/.test(b))||L.some(a=>a.n===b||b+' сидя'===a.n))bad.push(e[0]+': '+q.join(','))}));return bad.slice(0,4)})()")
+    ok('замены у всех: ≥6, свободный вес + тренажёр/блок + свой вес',not bad,bad)
+    await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;current=null;clearDraft();startWorkout({name:OW_DAYS[0].name,focus:'т',sec:'body',ex:OW_DAYS[0].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
+    n=0
+    for i in range(3):
+      await E(f"goEx({i})");n+=await E("!!document.querySelector('#exList .wk-swap')")
+    ok('кнопка «⇄ Заменить» у каждого упражнения',n==3,n);await E("current=null;clearDraft();restStop()")
     # лесенка тяжёлого дня
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);current=null;clearDraft();startWorkout({name:OW_DAYS[9].name,focus:'т',sec:'body',ex:OW_DAYS[9].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
     g=await E("[current.sets[0].map(s=>s.r),current.sets[0].filter(s=>s.warm).length,current.sets[1].length]")
