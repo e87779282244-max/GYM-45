@@ -9,7 +9,7 @@ def ok(n,c,x=''):R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n+(' · '+s
 # одна тренировка: запустить следующую по порядку, отметить всё, подставить вес, сохранить
 RUN="""([w,fail])=>{const p=OW_PROG,n=auPlanNext(p);auPlanStart(p,n);el('dayStart').click();
  const name=current.program.name,start=current.sets.map(s=>s.map(x=>x.w)),why=Object.assign({},current.why||{});
- current.sets.forEach((se,i)=>se.forEach((s,j)=>{s.done=!s.warm;s.r=fail&&j===0?current.program.ex[i][2]-2:current.program.ex[i][2];if(w!=null&&!(s.w>0))s.w=w;}));
+ current.sets.forEach((se,i)=>se.filter(s=>!s.warm).forEach((s,j)=>{s.done=true;s.r=fail&&j===0?current.program.ex[i][2]-2:current.program.ex[i][2];if(w!=null&&!(s.w>0))s.w=w;}));
  current.rirEx={};finishWorkout();el('coolModal').hidden=true;el('gvtModal').hidden=true;return {name,start,why};}"""
 async def m():
   async with async_playwright() as p:
@@ -20,7 +20,7 @@ async def m():
     await pg.goto(URL);await load()
     ok('12 тренировок, порядок групп и режимов',await E("OW_DAYS.length===12&&OW_DAYS.every((d,i)=>d.name.includes(['Грудь','Ноги','Спина','Руки и плечи'][i%4])&&d.name.endsWith(['LIGHT','MEDIUM','HEAVY'][Math.floor(i/4)]))"))
     got=await E("[0,4,8].map(k=>{const D=OW_DAYS.slice(k,k+4).flatMap(d=>d.ex);return [D.reduce((a,e)=>a+e[1],0),D.reduce((a,e)=>a+e[1]*e[2],0)]})")
-    ok('подходы 36/36/36, повторы 540/360/216',got==[[36,540],[36,360],[36,216]],got)
+    ok('рабочие подходы 36/36/32, повторы 540/360/156 (тяжёлые: первое упражнение 3×3)',got==[[36,540],[36,360],[32,156]],got)
     ok('10 упражнений, отдых 90/120/180',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===10&&OW_DAYS.every((d,i)=>d.ex.every(e=>e[6]===[90,120,180][Math.floor(i/4)]))"))
     no=await E("OW_DAYS.flatMap(d=>d.ex.map(e=>e[0])).filter(n=>!MEDIA[n])");ok('анимации у всех упражнений',not no,no)
     await E("show('body')");await E("authOpen(OW_PROG)");await pg.wait_for_timeout(200)
@@ -50,6 +50,31 @@ async def m():
     if O:await pg.screenshot(path=O+'/ow_hist.png',full_page=True)
     k=await E("(()=>{const L=anKeyLifts(anRecs()).find(x=>x.t==='Присед');return L&&L.n})()")
     ok('ключевое движение «Присед»: только HEAVY, лёгкие дни не тянут график вниз',k=='Приседания со штангой · HEAVY',k)
+    # лесенка тяжёлого дня
+    await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);current=null;clearDraft();startWorkout({name:OW_DAYS[9].name,focus:'т',sec:'body',ex:OW_DAYS[9].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
+    g=await E("[current.sets[0].map(s=>s.r),current.sets[0].filter(s=>s.warm).length,current.sets[1].length]")
+    ok('тяжёлые ноги: 10-8-6-5-4-3 + 3×3, вспомогательное 3×6',g==[[10,8,6,5,4,3,3,3,3],6,3],g)
+    await pg.locator('#exList input[data-s="6"][data-f="w"]').fill('100')
+    w=await E("current.sets[0].map(s=>s.w)");ok('вес задаётся в рабочем — подводящие 40…90 %',w==[40,50,60,70,80,90,100,100,100],w)
+    await pg.locator('#exList input[data-s="1"][data-f="w"]').fill('55');await pg.locator('#exList input[data-s="6"][data-f="w"]').fill('110')
+    w=await E("current.sets[0].map(s=>s.w)");ok('исправленный вручную подводящий не перезаписывается',w[1]==55 and w[0]==42.5 and w[5]==97.5,w)
+    if O:await pg.screenshot(path=O+'/ow_lad.png')
+    await E("document.querySelector('#exList .chk[data-s=\"0\"]').click()");ok('отдых на подводящем 90 с',await E("restTotal===90"),await E("restTotal"))
+    await E("document.querySelector('#exList .chk[data-s=\"6\"]').click()");ok('отдых на рабочем 180 с',await E("restTotal===180"),await E("restTotal"))
+    await E("restStop();current.sets[0].forEach(s=>s.done=true);finishWorkout()");await pg.wait_for_timeout(200)
+    r=await E("lastResult('Приседания со штангой · HEAVY').sets");ok('в историю и прогрессию идут только 3×3',[x['r'] for x in r]==[3,3,3] and r[0]['w']==110,r)
+    await E("el('coolModal').hidden=true;startWorkout({name:OW_DAYS[9].name,focus:'т',sec:'body',ex:OW_DAYS[9].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
+    w=await E("current.sets[0].map(s=>s.w)");ok('все 3×3 сделаны → +2,5, лесенка пересчитана',w[6]==112.5 and w[5]==100,w)
+    await E("current=null;clearDraft();restStop()")
+    # калькулятор отдыха: 24 / 48 / 72 ч от последней тренировки, два дня подряд можно
+    for k,(mode,h) in enumerate([('LIGHT',24),('MEDIUM',48),('HEAVY',72)]):
+      t=await E(f"(()=>{{safe.set([{{au:{{id:'opwave',w:0}},name:OW_DAYS[{k*4}].name,date:localDate(),st:new Date().toISOString(),dur:0,log:{{}}}}]);authOpen(OW_PROG);return el('owCard').innerText}})()")
+      ok(f'отдых после {mode}: {h} ч',f'{h} ч' in t and f'осталось {h} ч' in t,t.split(chr(10))[-3:])
+    await E("safe.set([{au:{id:'opwave',w:0},name:OW_DAYS[0].name,date:'2026-01-01',st:'2026-01-01T05:00:00Z',dur:600,log:{}}]);authOpen(OW_PROG)")
+    ok('отдых прошёл — так и сказано',await E("el('owCard').innerText.includes('Время вышло')"))
+    await E("el('gvtModal').hidden=true;current=null;clearDraft();auPlanStart(OW_PROG,auPlanNext(OW_PROG))")
+    ok('следующую тренировку можно начать в любой момент',await E("!!dayView&&dayView.p.name===OW_DAYS[1].name"))
+    await E("safe.set([])")
     # черновик, двойное «Завершить», перезагрузка
     n0=await E("safe.get().length");await E("auPlanStart(OW_PROG,auPlanNext(OW_PROG));el('dayStart').click();current.sets[0][0].done=true;saveDraft()");nm=await E("current.program.name")
     if O:await pg.screenshot(path=O+'/ow_work.png')
