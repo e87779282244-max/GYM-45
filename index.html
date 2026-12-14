@@ -1059,6 +1059,11 @@
   .wk-sets .set-row{padding:5px 0}
   .wk-sets .set-row.cur .sn{color:var(--fg);background:var(--panel-top);border-radius:8px}
   .wk-sets .addset{margin-top:8px}
+  /* окошки подходов не сжимаются: не помещается — прокручивается вся карточка (пары GVT — своя вёрстка) */
+  .wk-card:not(.g2-card){overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .wk-card:not(.g2-card)>*{flex-shrink:0}
+  .wk-card:not(.g2-card) .wk-sets{flex:none;overflow:visible}
+  .wk-card.tight:not(.g2-card) .ex-media{height:clamp(110px,17vh,150px)}
   #wkFoot .btn{font-size:14px;letter-spacing:.03em;padding:15px 8px;white-space:nowrap}
   body.toast-top .toast{bottom:auto;top:calc(84px + env(safe-area-inset-top,0px))}
   .wk-rest{position:fixed;left:50%;transform:translateX(-50%);width:min(404px,calc(100% - 36px));
@@ -2004,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 11:22</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 11:28</p>
     </div>
   </section>
 
@@ -3298,8 +3303,11 @@ function markCur(){const rows=el("exList").querySelectorAll(".wk-sets .set-row:n
   const st=current.sets[current.idx];let f=false;
   rows.forEach((r,j)=>{const c=!f&&!st[j].done;if(c)f=true;r.classList.toggle("cur",c);});
   el("wkDots").querySelectorAll(".wk-dot").forEach((d,k)=>d.classList.toggle("done",exDone(k)));
-  const cr=el("exList").querySelector(".set-row.cur"),box=el("exList").querySelector(".wk-sets");
-  if(cr&&box){const t=cr.offsetTop-box.offsetTop-40;box.scrollTo({top:Math.max(0,t),behavior:"smooth"});}}
+  wkShowCur();}
+/* текущий подход всегда на виду (снизу оставляем место под таймер отдыха) */
+function wkShowCur(){const cr=el("exList").querySelector(".set-row.cur"),card=cr&&cr.closest(".wk-card:not(.g2-card)");if(!card)return;
+  const a=cr.getBoundingClientRect(),b=card.getBoundingClientRect();if(!b.height)return;
+  const down=a.bottom-(b.bottom-80);if(down>0)card.scrollTop+=down;else if(a.top<b.top)card.scrollTop-=b.top-a.top+40;}
 /* общее время тренировки (от «Начать») и шкала выполненных подходов */
 function wkElapsedTx(){const t=current&&Date.parse(current.startedAt);if(!t)return "0:00";const d=Math.max(0,Math.floor((Date.now()-t)/1000)),h=Math.floor(d/3600),m=Math.floor(d%3600/60),x=d%60;
   return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0");}
@@ -11528,6 +11536,12 @@ async function fbDeleteAccount(pass){const u=FB.auth.currentUser;if(!u)return;
       if(!CLOUD&&FB.auth.currentUser){CLOUD={db:fbStore(FB.auth.currentUser.uid),user:null,fb:true};CLOUD_UID=FB.auth.currentUser.uid;}
       if(CLOUD&&!cloudReady)cloudInit();}};};}
 fbStart();
+/* карточка упражнения: при нехватке высоты уменьшаем анимацию; перерисовка того же упражнения не сбрасывает прокрутку */
+{const _rw=renderWorkout;let last=null;renderWorkout=function(){const old=el("exList").querySelector(".wk-card"),y=old?old.scrollTop:0;_rw.apply(this,arguments);
+  try{if(!current||current.program.g2){last=null;return;}const c=el("exList").querySelector(".wk-card");if(!c)return;const key=current.startedAt+"|"+current.idx;
+    c.classList.toggle("tight",c.scrollHeight>c.clientHeight+4);if(key===last)c.scrollTop=y;last=key;wkShowCur();
+    requestAnimationFrame(()=>{try{if(c.isConnected){if(c.scrollHeight>c.clientHeight+4)c.classList.add("tight");wkShowCur();}}catch(e){}});}catch(e){console.error(e);}};}
+
 </script>
 
 </html>
