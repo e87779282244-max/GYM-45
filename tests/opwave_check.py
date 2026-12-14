@@ -1,4 +1,4 @@
-# «Цунами» (бывш. «Три круга ада»): 12 тренировок по кругу, контрольные цифры, отдельная память весов режимов, прогрессия, брусья/подтягивания, замены, черновик.
+# «Живая сталь» (бывш. «Три круга ада»): 12 тренировок по кругу, контрольные цифры, отдельная память весов режимов, прогрессия, брусья/подтягивания, замены, черновик.
 # Запуск: python3 tests/opwave_check.py index.html [папка_скриншотов]
 import asyncio,sys,os,shutil,tempfile,http.server,threading,functools
 from playwright.async_api import async_playwright
@@ -20,7 +20,7 @@ async def m():
     await pg.goto(URL);await load()
     ok('12 тренировок, порядок групп и режимов',await E("OW_DAYS.length===12&&OW_DAYS.every((d,i)=>d.name.includes(['Грудь','Ноги','Спина','Руки и плечи'][i%4])&&d.name.endsWith(['LIGHT','MEDIUM','HEAVY'][Math.floor(i/4)]))"))
     got=await E("[0,4,8].map(k=>{const D=OW_DAYS.slice(k,k+4).flatMap(d=>d.ex);return [D.reduce((a,e)=>a+e[1],0),D.reduce((a,e)=>a+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[2]||(e[7]===OW_PYR_TX?OW_PYR:Array(e[1]).fill(e[2]))).reduce((x,y)=>x+y),0)]})")
-    ok('рабочие подходы 61/73/47, повторы 745/782/396 (с прессом)',got==[[61,745],[73,782],[47,396]],got)
+    ok('рабочие подходы 64/73/53, повторы 790/782/456 (с прессом)',got==[[64,790],[73,782],[53,456]],got)
     ok('каждая тренировка кончается прессом 3×15',await E("OW_DAYS.every(d=>{const e=d.ex[d.ex.length-1];return /^(Подъём ног в висе|Скручивания) · /.test(e[0])&&e[1]===3&&e[2]===15&&e[6]===60})"))
     ok('грудь: жим гантелей лёжа; тяжёлые жим 3×8, махи 3×10',await E("OW_DAYS[8].ex[1][0].startsWith('Жим гантелей лёжа')&&OW_DAYS[8].ex[1][2]===8&&OW_DAYS[11].ex[1][2]===10"))
     ok('18 упражнений, отдых 90/120/180 (пресс 60)',await E("new Set(OW_DAYS.flatMap(d=>d.ex.map(e=>wsubBase(e[0])))).size===18&&OW_DAYS.every((d,i)=>d.ex.slice(0,-1).every(e=>e[6]===10||/^Лесенка /.test(e[7]||'')||e[6]===[90,120,180][Math.floor(i/4)]))"))
@@ -73,7 +73,7 @@ async def m():
     await E("current.sets[0].forEach(s=>s.done=true);finishWorkout()");await pg.wait_for_timeout(200)
     ok('лучший вес записан в 1ПМ',await E("rmReg()['Приседания со штангой']===102.5&&rmMeta()['Приседания со штангой'].src==='Проходка'"))
     w=[await E(PL,k) for k in (1,5,9)];ok('после проходки веса 60/70/85 % от нового 1ПМ',w==[62.5,72.5,87.5],w)
-    ok('в очередь «Цунами» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
+    ok('в очередь «Живая сталь» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);rmRegSet({});current=null;clearDraft();restStop()")
     bad=await E("(()=>{const bad=[];OW_DAYS.forEach(d=>d.ex.forEach(e=>{const L=wsubAlts(e[0]),q=L.map(a=>a.eq),b=wsubBase(e[0]);const free=q.some(x=>/штанга|гантели|гиря|блин/.test(x)),mach=q.some(x=>/тренажёр|блок/.test(x)),own=q.includes('свой вес');if(L.length<6||!free||!mach||(!own&&!/Махи/.test(b))||L.some(a=>a.n===b||b+' сидя'===a.n))bad.push(e[0]+': '+q.join(','))}));return bad.slice(0,4)})()")
     ok('замены у всех: ≥6, свободный вес + тренажёр/блок + свой вес',not bad,bad)
@@ -83,11 +83,12 @@ async def m():
       await E(f"goEx({i})");n+=await E("!!document.querySelector('#exList .wk-swap')")
     ok('кнопка «⇄ Заменить» у каждого упражнения',n==3,n);await E("current=null;clearDraft();restStop()")
     ok('задние дельты в дне плеч 15/12/10; сгибание ног и тяга в тяжёлый 3×8',await E("[3,7,11].map(k=>OW_DAYS[k].ex.find(e=>e[0].startsWith('Махи гантелями в наклоне'))[2]).join()==='15,12,10'&&OW_DAYS[9].ex[1][2]===8&&OW_DAYS[10].ex[1][2]===8&&OW_DAYS[5].ex[1][2]===10"))
-    ok('средний: разводка, разгибания ног, тяга гантели',await E("['Разведение гантелей лёжа','Разгибания ног в тренажёре','Тяга гантели одной рукой'].every((n,g)=>OW_DAYS[4+g].ex.some(e=>e[0]===n+' · MEDIUM')&&!OW_DAYS[g].ex.concat(OW_DAYS[8+g].ex).some(e=>e[0].startsWith(n+' ·')))"))
+    ok('средний: разводка, разгибания ног, тяга гантели',await E("['Разведение гантелей лёжа','Разгибания ног в тренажёре','Тяга гантели одной рукой'].every((n,g)=>OW_DAYS[4+g].ex.some(e=>e[0]===n+' · MEDIUM')&&(g===1||!OW_DAYS[g].ex.concat(OW_DAYS[8+g].ex).some(e=>e[0].startsWith(n+' ·'))))"))
     ok('выпады первыми в замене разгибаний',await E("wsubAlts('Разгибания ног в тренажёре · MEDIUM')[0].n==='Выпады с гантелями'"))
     ok('сгибание ног: в среднем 4 подхода, в лёгком и тяжёлом 3',await E("JSON.stringify([1,5,9].map(i=>OW_DAYS[i].ex.find(e=>/^Сгибание ног/.test(e[0]))[1]))==='[3,4,3]'"))
     ok('махи в стороны: средний 4×12',await E("(()=>{const e=OW_DAYS[7].ex.find(e=>/^Махи гантелями в стороны/.test(e[0]));return e[1]===4&&e[2]===12})()"))
-    ok('гиперэкстензия 3×12 после сгибаний, только средний; в замене нет тяг',await E("(()=>{const E=OW_DAYS[5].ex,i=E.findIndex(e=>e[0]==='Гиперэкстензия · MEDIUM');return /^Сгибание ног/.test(E[i-1][0])&&E[i][1]===3&&E[i][2]===12&&OW_DAYS.filter(d=>d.ex.some(e=>/^Гиперэкст/.test(e[0]))).length===1&&!wsubAlts(E[i][0]).some(a=>/тяга/i.test(a.n))&&wsubAlts(E[i][0]).length>=2})()"))
+    ok('гиперэкстензия 3×12 после сгибаний, средний и тяжёлый; в замене нет тяг',await E("(()=>{const E=OW_DAYS[5].ex,i=E.findIndex(e=>e[0]==='Гиперэкстензия · MEDIUM');return /^Сгибание ног/.test(E[i-1][0])&&E[i][1]===3&&E[i][2]===12&&OW_DAYS.filter(d=>d.ex.some(e=>/^Гиперэкст/.test(e[0]))).length===2&&!wsubAlts(E[i][0]).some(a=>/тяга/i.test(a.n))&&wsubAlts(E[i][0]).length>=2})()"))
+    ok('ноги: разгибания 3 подхода в лёгком, среднем и тяжёлом',await E("[1,5,9].every(i=>OW_DAYS[i].ex.filter(e=>/^Разгибания ног/.test(e[0])&&e[1]===3).length===1)&&OW_DAYS[9].ex.some(e=>e[0]==='Гиперэкстензия · HEAVY'&&e[1]===3)"))
     ok('верх груди 3×12 только в среднем, в замене кроссовер снизу вверх первым',await E("(()=>{const e=OW_DAYS[4].ex.find(e=>e[0]===OW_UPPER+' · MEDIUM');return e&&e[1]===3&&e[2]===12&&OW_DAYS.filter(d=>d.ex.some(x=>x[0].startsWith(OW_UPPER))).length===1&&wsubAlts(e[0])[0].n==='Сведение рук на нижних блоках снизу вверх'})()"))
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;current=null;clearDraft();startWorkout({name:OW_DAYS[7].name,focus:'т',sec:'body',ex:OW_DAYS[7].ex,au:{id:'opwave',w:0}},false);el('dayStart').click()")
     k=await E("current.program.ex.findIndex(e=>e[0].startsWith('Подъём EZ'))");await E(f"goEx({k})")

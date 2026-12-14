@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 16:20</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 16:31</p>
     </div>
   </section>
 
@@ -3693,7 +3693,7 @@ function renderBody(){const w=el("bodyProgs");w.innerHTML="";
   const g=document.createElement("button");g.className="disc disc-gvt";
   g.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span><span class="emb">German Volume Training</span></span><span class="disc-sub">5 этапов · 10×10 → метод 4 %</span></span><span class="go">›</span>`;
   g.onclick=()=>show("gvt");w.appendChild(g);
-  /* «Цунами» — сразу после GVT */
+  /* «Живая сталь» — сразу после GVT */
   try{w.appendChild(extButton(OW_PROG));}catch(e){}
   const lb=(t,s)=>{const d=document.createElement("p");d.className="bb-lbl";d.innerHTML=t+(s?`<small>${s}</small>`:"");w.appendChild(d);};
   /* старт новичка — сразу перед фулбади Картера: база → переход на авторский фулбади */
@@ -8651,7 +8651,7 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <h4>4. Растяжка</h4>
 <p>Где написано «Затем растяжка» — после последнего подхода приложение включит таймер растяжки.</p>
 <h4>5. Прогресс</h4>
-<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «Цунами»</h3>
+<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «Живая сталь»</h3>
 <p><b>Тяжёлые дни:</b> первое упражнение — лесенка 10-8-6-5-4-3 (40–90 % рабочего веса, отдых 90 с), потом 3×3 рабочих (отдых 3 мин).</p>
 <p>Каждая тренировка заканчивается прессом 3×15. В тяжёлый день жим гантелей лёжа, сгибание ног и тяга блока — 3×8, махи — 3×10. Задние дельты — 15 / 12 / 10. Средние подтягивания — лесенка 2-4-6-8-10-8-6-4-2: прошёл всю — +2,5 кг. В средний круг добавлены разводка, разгибания ног и тяга гантели, бицепс и узкий жим — суперсетом.</p>\n<p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
 <table><tr><th>Режим</th><th>Повт.</th><th>Запас</th><th>Отдых</th><th>Восстановление</th></tr><tr><td>🟢 LIGHT</td><td>15</td><td>2–3</td><td>90 с</td><td>24 ч</td></tr><tr><td>🟠 MEDIUM</td><td>10</td><td>1–2</td><td>120 с</td><td>48 ч</td></tr><tr><td>🔴 HEAVY</td><td>6</td><td>0–1</td><td>180 с</td><td>72 ч</td></tr></table>
@@ -11154,7 +11154,7 @@ const P5_PROG={id:"pl5",plan:1,computed:1,lvl:2,sec:"pwr",eb:"Пауэрлифт
   desc:"Восьминедельный силовой цикл: веса считаются от твоего 1ПМ (задай в «Рабочих весах»). Пн — акцент присед, Ср — жим, Пт — становая. Недели 5–6 выход на пик, неделя 7 разгрузка, неделя 8 — проходка.",
   rebuild(){this.weeks=[1,2,3,4,5,6,7,8].map(n=>({name:"Неделя "+n,days:[plDay(n,0),plDay(n,1),plDay(n,2)].filter(Boolean).map(d=>({name:"5×5 · Н"+n+" · "+d.name,focus:d.focus,ex:d.ex}))}));this.days=this.weeks[0].days;this._seq=null;this.total=auTotal(this);}};
 P5_PROG.rebuild();
-/* ===================== ЦУНАМИ (бывш. «Операция Волна», «Три круга ада»; id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
+/* ===================== ЖИВАЯ СТАЛЬ (бывш. «Цунами», «Операция Волна», «Три круга ада»; id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
    Движок общий (plan + cyc): позиция = число сохранённых тренировок программы. Веса — обычная двойная прогрессия;
    у каждого режима своё имя упражнения («· LIGHT / MEDIUM / HEAVY»), поэтому и своя история. */
 const OW_RE=/ · (LIGHT|MEDIUM|HEAVY)$/;
@@ -11189,6 +11189,10 @@ MEDIA[OW_UPPER]=Object.assign({},MEDIA["Махи гантелей перед с�
 {const E=OW_DAYS[4].ex;E.splice(E.length-1,0,X(OW_UPPER+" · MEDIUM",3,12,6,"RIR 1–2. Ладони вверх, подними гантели от бёдер вперёд до уровня груди и своди к центру. Вес лёгкий, без раскачки. Есть блоки — «⇄ Заменить» на кроссовер снизу вверх.",120));}
 /* средние ноги: гиперэкстензия после сгибаний — вторая нагрузка на бицепс бедра */
 {const E=OW_DAYS[5].ex,i=E.findIndex(e=>/^Сгибание ног/.test(e[0]));E.splice(i+1,0,X("Гиперэкстензия · MEDIUM",3,12,0,"RIR 1–2. Свой вес; легко — добавь блин у груди (в поле «Вес» только он). Вверху не переразгибай поясницу.",120));}
+/* лёгкие и тяжёлые ноги: разгибания 3 подхода; в тяжёлый ещё гиперэкстензия */
+{const ext=(k,reps,w,rest)=>X("Разгибания ног в тренажёре · "+k,3,reps,w,"RIR "+(k==="LIGHT"?"2–3":"1–2")+". Нет тренажёра — «⇄ Заменить» на выпады.",rest);
+const L=OW_DAYS[1].ex,H=OW_DAYS[9].ex;L.splice(L.length-1,0,ext("LIGHT",15,30,90));
+H.splice(H.length-1,0,X("Гиперэкстензия · HEAVY",3,10,0,"RIR 1–2. Легко — добавь блин у груди (в поле «Вес» только он). Вверху не переразгибай поясницу.",180),ext("HEAVY",10,40,180));}
 /* средние плечи: махи в стороны 4×12 */
 {const x=OW_DAYS[7].ex.find(e=>/^Махи гантелями в стороны/.test(e[0]));x[1]=4;x[2]=12;}
 /* средние подтягивания — лесенка вверх и вниз; своя прогрессия: прошёл всю — +2,5 кг */
@@ -11198,7 +11202,7 @@ const OW_PYR=[2,4,6,8,10,8,6,4,2],OW_PYR_TX="Лесенка 2-4-6-8-10-8-6-4-2 �
 const OW_LT=[["Подтягивания",2,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Тяжело — «⇄ Заменить» на гравитрон или резину."],
   ["Отжимания на брусьях",0,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Не до отказа; тяжело — «⇄ Заменить» на тренажёр для брусьев."]];
 OW_LT.forEach(([n,d,R,tx,,note])=>{const x=OW_DAYS[d].ex[0];x[1]=R.length;x[5]=note;x[7]=tx;});
-const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Цунами · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
+const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Живая сталь · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
 OW_PROG.days=OW_DAYS;
@@ -11578,7 +11582,7 @@ fbStart();
     c.classList.toggle("tight",c.scrollHeight>c.clientHeight+4);if(key===last)c.scrollTop=y;last=key;wkShowCur();
     requestAnimationFrame(()=>{try{if(c.isConnected){if(c.scrollHeight>c.clientHeight+4)c.classList.add("tight");wkShowCur();}}catch(e){}});}catch(e){console.error(e);}};}
 
-/* «Цунами», тяжёлые дни: подводящие подходы перед 3×3 в первом упражнении */
+/* «Живая сталь», тяжёлые дни: подводящие подходы перед 3×3 в первом упражнении */
 function owLadOn(p){return !!(p&&p.au&&p.au.id==="opwave"&&/HEAVY$/.test(p.name||""));}
 /* веса подводящих — от веса первого рабочего подхода; отмеченные и исправленные руками не трогаем */
 function owLadFill(){if(!current||!owLadOn(current.program))return false;const S=current.sets[0],n=current.program.ex[0][0];
@@ -11598,7 +11602,7 @@ function owLadFill(){if(!current||!owLadOn(current.program))return false;const S
     c.querySelectorAll(".chk").forEach(b=>b.addEventListener("click",()=>{const x=S[+b.dataset.s];if(x&&x.warm&&x.done)restStart(OW_LAD_REST);}));}catch(e){console.error(e);}};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{if(owLadOn(p)&&p.ex[0]===e)r.extra=(r.extra||"")+" · + лесенка 6 подводящих";}catch(err){}return r;};}
 
-/* «Цунами», первое упражнение дня: всё считается от тяжёлого дня. Тяжёлый ≈ 85 % от 1ПМ, средний 70 %, лёгкий 60 %.
+/* «Живая сталь», первое упражнение дня: всё считается от тяжёлого дня. Тяжёлый ≈ 85 % от 1ПМ, средний 70 %, лёгкий 60 %.
    Пока тяжёлого дня не было — 1ПМ из «Рабочих весов», а нет и его — обычная память режима. */
 const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
 {const _ps=prSug;prSug=function(e,p,pr){try{const r=owPct(e,p);if(r)return r;}catch(err){console.error(err);}return _ps.apply(this,arguments);};
@@ -11617,7 +11621,7 @@ const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
     const t=one*OW_PCT[mode];let w=bw?(t>bodyW()?wSnapStep(t-bodyW(),2.5,"down"):0):wFit(t,e[0],"near");
     return {w:Array(ns).fill(w),r:Array(ns).fill(reps),why:Math.round(OW_PCT[mode]*100)+" % от 1ПМ ≈ "+fmtW(Math.round(one))+" кг"+(bw?" (вместе с телом)":"")+" ("+from+"): "+(w>0?(bw?"доп. вес ":"")+fmtW(w)+" кг":"свой вес")};}}
 
-/* «Цунами»: раз в 12 недель (от начала программы или прошлой проходки) на тяжёлом дне советуем проходку. Только совет. */
+/* «Живая сталь»: раз в 12 недель (от начала программы или прошлой проходки) на тяжёлом дне советуем проходку. Только совет. */
 const OW_TEST_DAYS=84;
 function owTestDue(p,n){if(!(n>=8&&n<12))return null;const d=OW_DAYS[n],base=wsubBase(d.ex[0][0]);
   const H=safe.get().filter(h=>h&&h.au&&h.au.id===p.id&&h.date);let from=H.length?H.reduce((a,h)=>h.date<a?h.date:a,H[0].date):((auSt().act||{})[p.id]||{}).start;
@@ -11641,9 +11645,9 @@ function owTestStart(base){const bw=wKind(base)==="bw";
 {const _rw=renderWorkout;renderWorkout=function(){_rw.apply(this,arguments);
   try{if(!current||current.idx!==0||!owLadOn(current.program))return;const c=el("exList").querySelector(".wk-card");if(!c||c.querySelector(".ow-due"))return;
     const due=owTestDue(OW_PROG,auPos(OW_PROG)%12);if(!due)return;const d=document.createElement("div");d.className="prev-line pr-why ow-due";
-    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Цунами».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
+    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Живая сталь».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
 
-/* «Цунами», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
+/* «Живая сталь», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
    [упражнение, чего не хватало, что заменить в списке] */
 {const FIX={"Подтягивания":["pullDb","Подтягивания с отклонением"],"Тяга нижнего блока":["ausRow","Тяга нижнего блока сидя"],"Подъём EZ-штанги на бицепс":["pullChin","Сгибание Зоттмана сидя"],"Разгибания ног в тренажёре":["lunge","Разгибание одной ноги в тренажёре",1]};
   const _wa=wsubAlts;wsubAlts=function(n){if(OW_RE.test(n)&&wsubBase(n)===OW_UPPER){const A=_wa.call(this,"Разведение гантелей лёжа · MEDIUM"),top=["Сведение рук на нижних блоках снизу вверх","Сведение рук на блоках (кроссовер)"];return top.map(t=>A.find(x=>x.n===t)).filter(Boolean).concat(A.filter(x=>!top.includes(x.n)));}let L=_wa.apply(this,arguments);if(OW_RE.test(n)&&wsubBase(n)==="Гиперэкстензия")L=[["gluteKick","блок"],["lcurlSeat","тренажёр"],["hipThr","штанга"]].filter(k=>G2X[k[0]]).map(([k,eq])=>({n:G2X[k].n,eq,m:G2X[k].m})).concat(L.filter(a=>!/тяга/i.test(a.n)));const f=OW_RE.test(n)&&FIX[wsubBase(n)];if(!f||!G2X[f[0]])return L;
