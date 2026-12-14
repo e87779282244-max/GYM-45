@@ -2004,7 +2004,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 11:16</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 11:22</p>
     </div>
   </section>
 
@@ -3685,7 +3685,7 @@ function renderBody(){const w=el("bodyProgs");w.innerHTML="";
   const g=document.createElement("button");g.className="disc disc-gvt";
   g.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span><span class="emb">German Volume Training</span></span><span class="disc-sub">5 этапов · 10×10 → метод 4 %</span></span><span class="go">›</span>`;
   g.onclick=()=>show("gvt");w.appendChild(g);
-  /* «Три круга ада» — сразу после GVT */
+  /* «Цунами» — сразу после GVT */
   try{w.appendChild(extButton(OW_PROG));}catch(e){}
   const lb=(t,s)=>{const d=document.createElement("p");d.className="bb-lbl";d.innerHTML=t+(s?`<small>${s}</small>`:"");w.appendChild(d);};
   /* старт новичка — сразу перед фулбади Картера: база → переход на авторский фулбади */
@@ -8642,7 +8642,7 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <h4>4. Растяжка</h4>
 <p>Где написано «Затем растяжка» — после последнего подхода приложение включит таймер растяжки.</p>
 <h4>5. Прогресс</h4>
-<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «Три круга ада»</h3>
+<p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «Цунами»</h3>
 <p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
 <table><tr><th>Режим</th><th>Повт.</th><th>Запас</th><th>Отдых</th><th>Восстановление</th></tr><tr><td>🟢 LIGHT</td><td>15</td><td>2–3</td><td>90 с</td><td>24 ч</td></tr><tr><td>🟠 MEDIUM</td><td>10</td><td>1–2</td><td>120 с</td><td>48 ч</td></tr><tr><td>🔴 HEAVY</td><td>6</td><td>0–1</td><td>180 с</td><td>48–72 ч</td></tr></table>
 <h4>Прогрессия</h4>
@@ -11144,7 +11144,7 @@ const P5_PROG={id:"pl5",plan:1,computed:1,lvl:2,sec:"pwr",eb:"Пауэрлифт
   desc:"Восьминедельный силовой цикл: веса считаются от твоего 1ПМ (задай в «Рабочих весах»). Пн — акцент присед, Ср — жим, Пт — становая. Недели 5–6 выход на пик, неделя 7 разгрузка, неделя 8 — проходка.",
   rebuild(){this.weeks=[1,2,3,4,5,6,7,8].map(n=>({name:"Неделя "+n,days:[plDay(n,0),plDay(n,1),plDay(n,2)].filter(Boolean).map(d=>({name:"5×5 · Н"+n+" · "+d.name,focus:d.focus,ex:d.ex}))}));this.days=this.weeks[0].days;this._seq=null;this.total=auTotal(this);}};
 P5_PROG.rebuild();
-/* ===================== ТРИ КРУГА АДА (бывш. «Операция Волна», id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
+/* ===================== ЦУНАМИ (бывш. «Операция Волна», «Три круга ада»; id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
    Движок общий (plan + cyc): позиция = число сохранённых тренировок программы. Веса — обычная двойная прогрессия;
    у каждого режима своё имя упражнения («· LIGHT / MEDIUM / HEAVY»), поэтому и своя история. */
 const OW_RE=/ · (LIGHT|MEDIUM|HEAVY)$/;
@@ -11159,7 +11159,7 @@ function owNote(n,m){const heavyBase=m.k==="HEAVY"&&/присед|жим|бру�
   if(/брусь|подтяг/i.test(n))t+=m.k==="LIGHT"?(/брусь/i.test(n)?" Свой вес; тяжело — «⇄ Заменить» на тренажёр для брусьев.":" Свой вес; тяжело — «⇄ Заменить» на гравитрон или резину."):m.k==="MEDIUM"?" В основном свой вес, в поле «Вес» — только доп. отягощение.":" Сделал все повторы с запасом — добавь отягощение (только доп. вес, без массы тела).";
   return t;}
 const OW_DAYS=[].concat(...OW_M.map(m=>OW_D.map(([g,L])=>({name:m.c+" "+g+" · "+m.k,focus:m.reps+" повт.",rest:m.rest,ex:L.map(([n,sets,w])=>X(n+" · "+m.k,sets,m.reps,w,owNote(n,m),m.rest))}))));
-const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Три круга ада · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
+const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Цунами · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:2},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
 OW_PROG.days=OW_DAYS;
