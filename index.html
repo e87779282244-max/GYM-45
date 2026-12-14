@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 14:31</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 15:29</p>
     </div>
   </section>
 
@@ -8653,7 +8653,7 @@ const AU_GUIDE={dc:`<h3>Как делать «Терминатор на мини
 <h4>5. Прогресс</h4>
 <p>Больше повторов с тем же весом или больше вес с теми же повторами.</p>`,opwave:`<h3>Как делать «Цунами»</h3>
 <p><b>Тяжёлые дни:</b> первое упражнение — лесенка 10-8-6-5-4-3 (40–90 % рабочего веса, отдых 90 с), потом 3×3 рабочих (отдых 3 мин).</p>
-<p>Каждая тренировка заканчивается прессом 3×15. В тяжёлый день жим гантелей лёжа, сгибание ног и тяга блока — 3×8, махи — 3×10. Задние дельты — 15 / 12 / 10. В средний круг добавлены разводка, разгибания ног и тяга гантели, бицепс и узкий жим — суперсетом.</p>\n<p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
+<p>Каждая тренировка заканчивается прессом 3×15. В тяжёлый день жим гантелей лёжа, сгибание ног и тяга блока — 3×8, махи — 3×10. Задние дельты — 15 / 12 / 10. Средние подтягивания — лесенка 2-4-6-8-10-8-6-4-2: прошёл всю — +2,5 кг. В средний круг добавлены разводка, разгибания ног и тяга гантели, бицепс и узкий жим — суперсетом.</p>\n<p>Четыре дня: грудь, ноги, спина, руки и плечи. Сначала все четыре 🟢, потом все четыре 🟠, потом все четыре 🔴 — и по новой.</p>
 <table><tr><th>Режим</th><th>Повт.</th><th>Запас</th><th>Отдых</th><th>Восстановление</th></tr><tr><td>🟢 LIGHT</td><td>15</td><td>2–3</td><td>90 с</td><td>24 ч</td></tr><tr><td>🟠 MEDIUM</td><td>10</td><td>1–2</td><td>120 с</td><td>48 ч</td></tr><tr><td>🔴 HEAVY</td><td>6</td><td>0–1</td><td>180 с</td><td>72 ч</td></tr></table>
 <h4>Прогрессия</h4>
 <p><b>Первое упражнение дня</b> считается от тяжёлого дня: 1ПМ = тяжёлый вес ÷ 0,85, лёгкий — 60 % от 1ПМ, средний — 70 %. Сделал все 3×3 — тяжёлый вес растёт на шаг, лёгкий и средний подтягиваются за ним. Раз в 12 недель на тяжёлом дне приложение посоветует проходку.</p>\n<p><b>Остальные упражнения:</b> у каждого режима свой вес. Сделал все повторы во всех подходах — в следующий раз в этом же режиме вес на шаг больше. Не сделал — вес тот же.</p>
@@ -11171,7 +11171,7 @@ function owNote(n,m){const heavyBase=m.k==="HEAVY"&&/присед|жим|бру�
   if(/брусь|подтяг/i.test(n))t+=m.k==="LIGHT"?(/брусь/i.test(n)?" Свой вес; тяжело — «⇄ Заменить» на тренажёр для брусьев.":" Свой вес; тяжело — «⇄ Заменить» на гравитрон или резину."):m.k==="MEDIUM"?" В основном свой вес, в поле «Вес» — только доп. отягощение.":" Сделал все повторы с запасом — добавь отягощение (только доп. вес, без массы тела).";
   return t;}
 /* лесенка тяжёлых дней: подводящие (не идут в прогрессию) → 3×3 рабочих; [повторы, доля рабочего веса] */
-const OW_LAD=[[10,.4],[8,.5],[6,.6],[5,.7],[4,.8],[3,.9]],OW_LAD_BW=[0,0,0,.5,.7,.85],OW_LAD_REST=90;
+const OW_LAD=[[10,.4],[8,.5],[6,.6],[5,.7],[4,.8],[3,.9]],OW_LAD_BW=[0,.25,.5,.625,.75,.875],OW_LAD_REST=90;
 const OW_LAD_NOTE="Лесенка 10-8-6-5-4-3, потом 3×3 рабочих: в первом 2 повтора в запасе, в третьем 0–1. Задай вес в рабочем подходе — подводящие посчитаются сами.";
 const OW_DAYS=[].concat(...OW_M.map(m=>OW_D.map(([g,L],gi)=>({name:m.c+" "+g+" · "+m.k,focus:m.reps+" повт.",rest:m.rest,ex:L.map(([n,sets,w,hr,mr],j)=>m.k==="HEAVY"&&!j?X(n+" · "+m.k,3,3,w,OW_LAD_NOTE+(/брусь|подтяг/i.test(n)?" В поле «Вес» — только доп. отягощение.":""),m.rest):m.k==="HEAVY"&&hr?X(n+" · "+m.k,sets,hr,w,"RIR 1–2: "+hr+" повторов, без отказа. Вес не поднимай ценой техники.",m.rest):X(n+" · "+m.k,sets,m.k==="MEDIUM"&&mr?mr:m.reps,w,owNote(n,m),m.rest))
    .concat([X(OW_ABS[gi]+" · "+m.k,3,15,0,"Пресс в конце тренировки: подъём без раскачки, поясницу не прогибай.",60)])}))));
@@ -11181,6 +11181,9 @@ const OW_MED=[["Разведение гантелей лёжа",3,12,10,"Раз�
   ["Тяга гантели одной рукой",3,24,10,"Повторы на каждую руку."]];
 OW_DAYS.slice(4,8).forEach((d,g)=>{const a=OW_MED[g];if(a)d.ex.splice(d.ex.length-1,0,X(a[0]+" · MEDIUM",a[1],a[3],a[2],"RIR 1–2. "+a[4],120));});
 {const E=OW_DAYS[7].ex,i=E.findIndex(e=>/^Подъём EZ-штанги/.test(e[0])),x=E[i],y=E[i+1];x[6]=10;x[5]="Суперсет: сразу → жим узким хватом, отдых после пары. "+x[5];y[5]="Суперсет с бицепсом: после пары отдых 2 мин. "+y[5];}
+/* средние подтягивания — лесенка вверх и вниз; своя прогрессия: прошёл всю — +2,5 кг */
+const OW_PYR=[2,4,6,8,10,8,6,4,2],OW_PYR_TX="Лесенка 2-4-6-8-10-8-6-4-2 · 50 повт.";
+{const x=OW_DAYS[6].ex[0];x[1]=OW_PYR.length;x[5]="Вверх и вниз, отдых 90 с. Начинай своим весом; в поле «Вес» — только доп. отягощение. Прошёл всю лесенку — в следующий раз +2,5 кг, нет — повторяем.";x[6]=90;x[7]=OW_PYR_TX;}
 const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Цунами · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
@@ -11206,7 +11209,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>auPlanStart(p,auPlanNext(p));pb.appendChild(mpEndBtn("au:"+p.id));}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
-  plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2]).join(" · ")}</small></div>`).join("");
+  plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(e[7]===OW_PYR_TX?"лесенка 2→10→2":(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
   const H={};safe.get().forEach(h=>{if(!h||!h.au||h.au.id!==p.id||!h.log)return;Object.keys(h.log).forEach(n=>{const d=h.log[n].filter(x=>x.done&&x.r>0);if(!d.length)return;(H[n]=H[n]||[]).push({w:Math.max(...d.map(x=>x.w||0)),r:d.map(x=>x.r).join("/")});});});
   const hist=document.createElement("div");hist.className="card";hist.id="owHist";
@@ -11632,6 +11635,12 @@ function owTestStart(base){const bw=wKind(base)==="bw";
   const _wa=wsubAlts;wsubAlts=function(n){const L=_wa.apply(this,arguments),f=OW_RE.test(n)&&FIX[wsubBase(n)];if(!f||!G2X[f[0]])return L;
     const out=L.filter(a=>a.n!==f[1]);out[f[2]?"unshift":"push"]({n:G2X[f[0]].n,eq:g2Eq(f[0]),m:G2X[f[0]].m});return out;};
   OW_DAYS.forEach(d=>d.ex.forEach(e=>{const mode=e[0].split(" · ")[1];wsubAlts(e[0]).forEach(a=>{const src=MEDIA[a.n]||(a.m?{v:"media/"+a.m+".mp4?v=2",p:"media/"+a.m+".jpg"}:null);if(src)MEDIA[a.n+" · "+mode]=src;});}));}
+
+{const _ps=prSug;prSug=function(e,p,pr){if(!(p&&p.au&&p.au.id==="opwave"&&e[7]===OW_PYR_TX))return _ps.apply(this,arguments);
+  const S=(pr&&pr.sets)||[],W=S.length?Math.max(...S.map(x=>x.w||0)):0,full=S.length>=OW_PYR.length&&OW_PYR.every((r,j)=>S[j].r>=r),w=full?W+2.5:W;
+  const tx=w>0?"доп. вес "+fmtW(w)+" кг":"свой вес";
+  return {up:full?1:0,w:OW_PYR.map(()=>w),r:OW_PYR.slice(),why:full?"↑ +2,5 кг: лесенка пройдена целиком — "+tx:pr?"Тот же вес ("+tx+"): пройди всю лесенку, потом +2,5 кг":"Первый раз: свой вес"};};}
+{const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{if(p&&p.au&&p.au.id==="opwave"&&e[7]===OW_PYR_TX)r.reps="2→10→2";}catch(err){}return r;};}
 
 </script>
 
