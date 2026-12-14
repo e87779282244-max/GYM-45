@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 16:01</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 16:11</p>
     </div>
   </section>
 
@@ -11194,6 +11194,10 @@ MEDIA[OW_UPPER]=Object.assign({},MEDIA["Махи гантелей перед с�
 /* средние подтягивания — лесенка вверх и вниз; своя прогрессия: прошёл всю — +2,5 кг */
 const OW_PYR=[2,4,6,8,10,8,6,4,2],OW_PYR_TX="Лесенка 2-4-6-8-10-8-6-4-2 · 50 повт.";
 {const x=OW_DAYS[6].ex[0];x[1]=OW_PYR.length;x[5]="Вверх и вниз, отдых 90 с. Начинай своим весом; в поле «Вес» — только доп. отягощение. Прошёл всю лесенку — в следующий раз +2,5 кг, нет — повторяем.";x[6]=90;x[7]=OW_PYR_TX;}
+/* лёгкие подтягивания и брусья — лесенки только своим весом, веса не добавляются */
+const OW_LT=[["Подтягивания",2,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Тяжело — «⇄ Заменить» на гравитрон или резину."],
+  ["Отжимания на брусьях",0,[20,18,16,14,12,10,8,6,4,2],"Лесенка 20-18-16-14-12-10-8-6-4-2 · 110 повт.","20→2","Лесенка вниз своим весом, отдых 90 с. Веса не добавляются. Не до отказа; тяжело — «⇄ Заменить» на тренажёр для брусьев."]];
+OW_LT.forEach(([n,d,R,tx,,note])=>{const x=OW_DAYS[d].ex[0];x[1]=R.length;x[5]=note;x[7]=tx;});
 const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Цунами · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
@@ -11219,7 +11223,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>auPlanStart(p,auPlanNext(p));pb.appendChild(mpEndBtn("au:"+p.id));}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
-  plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(e[7]===OW_PYR_TX?"лесенка 2→10→2":(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
+  plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
   const H={};safe.get().forEach(h=>{if(!h||!h.au||h.au.id!==p.id||!h.log)return;Object.keys(h.log).forEach(n=>{const d=h.log[n].filter(x=>x.done&&x.r>0);if(!d.length)return;(H[n]=H[n]||[]).push({w:Math.max(...d.map(x=>x.w||0)),r:d.map(x=>x.r).join("/")});});});
   const hist=document.createElement("div");hist.className="card";hist.id="owHist";
@@ -11651,6 +11655,9 @@ function owTestStart(base){const bw=wKind(base)==="bw";
   const tx=w>0?"доп. вес "+fmtW(w)+" кг":"свой вес";
   return {up:full?1:0,w:OW_PYR.map(()=>w),r:OW_PYR.slice(),why:full?"↑ +2,5 кг: лесенка пройдена целиком — "+tx:pr?"Тот же вес ("+tx+"): пройди всю лесенку, потом +2,5 кг":"Первый раз: свой вес"};};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{if(p&&p.au&&p.au.id==="opwave"&&e[7]===OW_PYR_TX)r.reps="2→10→2";}catch(err){}return r;};}
+{const _ps=prSug;prSug=function(e,p,pr){const L=p&&p.au&&p.au.id==="opwave"&&OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]));if(!L)return _ps.apply(this,arguments);
+  return {up:0,w:L[2].map(()=>0),r:L[2].slice(),why:"Свой вес: в лёгкий день веса не добавляются"};};}
+{const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{const L=p&&p.au&&p.au.id==="opwave"&&OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]));if(L)r.reps=L[4];}catch(err){}return r;};}
 
 </script>
 
