@@ -48,6 +48,8 @@ async def m():
     await E("el('login').style.display='none';authOpen(OW_PROG)");await pg.wait_for_timeout(200)
     ok('история весов на экране программы',await E("/LIGHT/.test(el('owHist').innerText)&&/HEAVY/.test(el('owHist').innerText)"))
     if O:await pg.screenshot(path=O+'/ow_hist.png',full_page=True)
+    k=await E("(()=>{const L=anKeyLifts(anRecs()).find(x=>x.t==='Присед');return L&&L.n})()")
+    ok('ключевое движение «Присед»: только HEAVY, лёгкие дни не тянут график вниз',k=='Приседания со штангой · HEAVY',k)
     # черновик, двойное «Завершить», перезагрузка
     n0=await E("safe.get().length");await E("auPlanStart(OW_PROG,auPlanNext(OW_PROG));el('dayStart').click();current.sets[0][0].done=true;saveDraft()");nm=await E("current.program.name")
     if O:await pg.screenshot(path=O+'/ow_work.png')

@@ -2004,7 +2004,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 00:45</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 11:02</p>
     </div>
   </section>
 
@@ -10249,7 +10249,7 @@ function anHist(R){const hist=el("hist");hist.innerHTML="";const S=anSt();
     hist.appendChild(row);});}
 /* ---- сборка экрана ---- */
 /* ---------- главные движения: расчётный 1ПМ, рост за 8 недель, рекорд ---------- */
-const AN_KEY=[["Присед",["Приседания со штангой","Присед со штангой"]],["Жим лёжа",["Жим лёжа","Жим штанги лёжа"]],["Становая",["Становая тяга"]],
+const AN_KEY=[["Присед",["Приседания со штангой","Присед со штангой","Приседания со штангой · HEAVY"]],["Жим лёжа",["Жим лёжа","Жим штанги лёжа"]],["Становая",["Становая тяга"]],
   ["Жим стоя",["Армейский жим стоя","Жим стоя","Жим штанги стоя"]],["Подтягивания с весом",["Подтягивания с весом"]],["Брусья с весом",["Отжимания на брусьях с весом"]]];
 function anKeyLifts(R){const E=anExData(R),d56=new Date();d56.setDate(d56.getDate()-56);const s56=localDate(d56),d28=new Date();d28.setDate(d28.getDate()-28);const s28=localDate(d28),out=[];
   AN_KEY.forEach(([t,names])=>{const S=[].concat(...names.map(n=>(E[n]||[]).map(x=>Object.assign({n:n},x)))).filter(x=>x.e1rm>0).sort((a,b)=>a.date.localeCompare(b.date));if(!S.length)return;
