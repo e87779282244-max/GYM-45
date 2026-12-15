@@ -182,7 +182,9 @@
     border-left:5px solid var(--gold-ink);border-radius:16px;padding:20px 18px;
     box-shadow:0 4px 0 var(--edge),0 9px 16px rgba(80,75,45,.12)}
   .prog-ic{width:52px;height:52px;flex:none;border-radius:12px;object-fit:cover;background:#f0ece0;border:1px solid var(--line)}
-  .ow-banner{display:block;width:100%;max-height:210px;object-fit:contain;border-radius:16px;background:#f0ece0;border:1px solid var(--line)}
+  #scr-bodyprog .hd.ow-hd{position:relative}
+  .ow-emblem{position:absolute;right:76px;bottom:8px;width:96px;height:auto;pointer-events:none}
+  .hd.ow-hd h1{font-size:26px}
   .disc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
   .disc .go{color:var(--gold-ink);font-size:24px;flex:none}
   .disc-sub{font-family:var(--body);font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
@@ -2011,7 +2013,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 13:58</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 15:43</p>
     </div>
   </section>
 
@@ -3667,6 +3669,7 @@ const BODY=[
 ];
 let currentBody=null;
 function openProg(p,eyebrow,computed){
+  {const em=el("owEmblem");if(em){em.remove();}const h=document.querySelector("#scr-bodyprog .hd");if(h)h.classList.remove("ow-hd");}
   if(p.pending){toast("Этап «"+p.name+"» — скоро");return;}
   currentBody=p;
   el("progEyebrow").textContent=eyebrow||"Программа";
@@ -11230,7 +11233,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
     pb.querySelector(".au-start").onclick=()=>go(had);if(pb.querySelector(".au-cont"))pb.querySelector(".au-cont").onclick=()=>go(0);}
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>{const nx=auPlanNext(p);if(nx&&nx.k!==pos){owRender(p);toast("Список обновился — теперь на очереди «"+OW_DAYS[nx.k%12].name+"»");return;}auPlanStart(p,nx);};pb.appendChild(mpEndBtn("au:"+p.id));}
-  const bn=document.createElement("img");bn.className="ow-banner";bn.id="owBanner";bn.src="media/ow-axe.webp?v=1";bn.alt="Живая сталь";bn.width=960;bn.height=540;bn.decoding="async";w.insertBefore(bn,w.firstChild);
+  {const hd=document.querySelector("#scr-bodyprog .hd");if(hd&&!el("owEmblem")){const im=document.createElement("img");im.id="owEmblem";im.className="ow-emblem";im.src="media/ow-emblem.webp?v=1";im.alt="";im.width=420;im.height=347;im.decoding="async";hd.insertBefore(im,hd.querySelector(".back-btn"));hd.classList.add("ow-hd");}}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
   plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
