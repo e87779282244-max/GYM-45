@@ -181,6 +181,8 @@
     background:linear-gradient(180deg,var(--card-top),var(--card-bot));border:1px solid var(--line);
     border-left:5px solid var(--gold-ink);border-radius:16px;padding:20px 18px;
     box-shadow:0 4px 0 var(--edge),0 9px 16px rgba(80,75,45,.12)}
+  .prog-ic{width:52px;height:52px;flex:none;border-radius:12px;object-fit:cover;background:#f0ece0;border:1px solid var(--line)}
+  .ow-banner{display:block;width:100%;max-height:210px;object-fit:contain;border-radius:16px;background:#f0ece0;border:1px solid var(--line)}
   .disc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
   .disc .go{color:var(--gold-ink);font-size:24px;flex:none}
   .disc-sub{font-family:var(--body);font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
@@ -2009,7 +2011,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 11:55</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 13:58</p>
     </div>
   </section>
 
@@ -10831,7 +10833,7 @@ function lvlDots(n){return `<span class="lvl-dots" aria-label="сложност�
 function addLvl(b,n){const s=b.querySelector(".disc-sub");if(s&&n&&!b.querySelector(".lvl-dots"))s.insertAdjacentHTML("beforeend",lvlDots(n));return b;}
 function lblHead(w,t,sub){const h=document.createElement("p");h.className="bb-lbl";h.innerHTML=t+(sub?`<small>${sub}</small>`:"");w.appendChild(h);}
 function extButton(p){const n=auCount(p.id),dn=auDone(p),b=document.createElement("button");b.className="disc"+(dn?" au-done":"");
-  b.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span></span><span class="disc-sub">${p.meta}<span class="lvl-dots" aria-label="сложность ${p.lvl} из 5">${[1,2,3,4,5].map(k=>`<i class="${k<=p.lvl?"on":""}"></i>`).join("")}</span></span>${dn?`<span class="au-tag ok">✓ пройдена</span>`:auAct(p)?`<span class="au-tag nx">▶ идёт · ${auPos(p)}${auTotal(p)?" / "+auTotal(p):""}</span>`:n?`<span class="au-tag">${n}${p.cyc?"":" / "+p.total} трен.</span>`:""}</span><span class="go">›</span>`;
+  b.innerHTML=(p.icon?`<img class="prog-ic" src="${p.icon}" alt="" width="52" height="52" loading="lazy" decoding="async">`:"")+`<span style="display:flex;flex-direction:column;gap:2px;min-width:0${p.icon?";flex:1":""}"><span></span><span class="disc-sub">${p.meta}<span class="lvl-dots" aria-label="сложность ${p.lvl} из 5">${[1,2,3,4,5].map(k=>`<i class="${k<=p.lvl?"on":""}"></i>`).join("")}</span></span>${dn?`<span class="au-tag ok">✓ пройдена</span>`:auAct(p)?`<span class="au-tag nx">▶ идёт · ${auPos(p)}${auTotal(p)?" / "+auTotal(p):""}</span>`:n?`<span class="au-tag">${n}${p.cyc?"":" / "+p.total} трен.</span>`:""}</span><span class="go">›</span>`;
   b.querySelector("span span").textContent=p.name;b.onclick=()=>{if(p.rebuild)p.rebuild();authOpen(p);};return b;}
 /* ---------- Кроссфит · Phil Team «1 месяц кросс-тренинга без инвентаря · продвинутый» ---------- */
 /* блок тренировки: время на часах, название, число кругов, что делать, отдых после блока */
@@ -11207,7 +11209,7 @@ OW_LT.forEach(([n,d,R,tx,,note])=>{const x=OW_DAYS[d].ex[0];x[1]=R.length;x[5]=n
 const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Живая сталь · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
-OW_PROG.days=OW_DAYS;
+OW_PROG.days=OW_DAYS;OW_PROG.icon="media/ow-icon.webp?v=1";
 /* анимации: для имён с режимом и для возможных замен */
 OW_DAYS.forEach(d=>d.ex.forEach(e=>{try{const mode=e[0].split(" · ")[1],b=wsubBase(e[0]);if(MEDIA[b])MEDIA[e[0]]=MEDIA[b];
   wsubAlts(e[0]).forEach(a=>{const src=MEDIA[a.n]||(a.m?{v:"media/"+a.m+".mp4?v=2",p:"media/"+a.m+".jpg"}:null);if(src)MEDIA[a.n+" · "+mode]=src;});}catch(err){console.error(err);}}));
@@ -11228,6 +11230,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
     pb.querySelector(".au-start").onclick=()=>go(had);if(pb.querySelector(".au-cont"))pb.querySelector(".au-cont").onclick=()=>go(0);}
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>{const nx=auPlanNext(p);if(nx&&nx.k!==pos){owRender(p);toast("Список обновился — теперь на очереди «"+OW_DAYS[nx.k%12].name+"»");return;}auPlanStart(p,nx);};pb.appendChild(mpEndBtn("au:"+p.id));}
+  const bn=document.createElement("img");bn.className="ow-banner";bn.id="owBanner";bn.src="media/ow-axe.webp?v=1";bn.alt="Живая сталь";bn.width=960;bn.height=540;bn.decoding="async";w.insertBefore(bn,w.firstChild);
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
   plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
