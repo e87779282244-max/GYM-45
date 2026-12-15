@@ -2009,7 +2009,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 14.12.2026, 16:31</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 11:47</p>
     </div>
   </section>
 
@@ -11225,7 +11225,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
     const go=base=>{const v=auSt();v.act=v.act||{};v.act[p.id]={start:localDate(),base:base};auSave(v);owRender(p);try{renderDashActive();}catch(e){}toast("«"+p.name+"» — активная программа");};
     pb.querySelector(".au-start").onclick=()=>go(had);if(pb.querySelector(".au-cont"))pb.querySelector(".au-cont").onclick=()=>go(0);}
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
-    pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>auPlanStart(p,auPlanNext(p));pb.appendChild(mpEndBtn("au:"+p.id));}
+    pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>{const nx=auPlanNext(p);if(nx&&nx.k!==pos){owRender(p);toast("Список обновился — теперь на очереди «"+OW_DAYS[nx.k%12].name+"»");return;}auPlanStart(p,nx);};pb.appendChild(mpEndBtn("au:"+p.id));}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
   plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
@@ -11663,6 +11663,9 @@ function owTestStart(base){const bw=wKind(base)==="bw";
   return {up:0,w:L[2].map(()=>0),r:L[2].slice(),why:"Свой вес: в лёгкий день веса не добавляются"};};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{const L=p&&p.au&&p.au.id==="opwave"&&OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]));if(L)r.reps=L[4];}catch(err){}return r;};}
 
+/* «Живая сталь»: после завершённой тренировки экран программы сразу пересчитывается (раньше висела старая карточка, а кнопка открывала уже следующий день) */
+{const _fw=finishWorkout;finishWorkout=function(){const r=_fw.apply(this,arguments);try{if(currentBody&&currentBody.id==="opwave"&&el("bodyDays"))owRender(currentBody);}catch(e){console.error(e);}return r;};
+document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&currentBody&&currentBody.id==="opwave"&&el("owCard")&&el("owCard").offsetParent)owRender(currentBody);}catch(e){}});}
 </script>
 
 </html>
