@@ -185,7 +185,7 @@
   #scr-bodyprog .hd.ow-hd{position:relative}
   .ow-emblem{position:absolute;right:66px;bottom:6px;width:116px;height:auto;pointer-events:none}
   @media(max-width:380px){.ow-emblem{right:62px;width:100px}}
-  .hd.ow-hd h1{font-size:26px}
+  .hd.ow-hd h1{font-size:19px;line-height:1.15;max-width:176px}
   .disc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
   .disc .go{color:var(--gold-ink);font-size:24px;flex:none}
   .disc-sub{font-family:var(--body);font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
@@ -2014,7 +2014,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 20:33</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 23:00</p>
     </div>
   </section>
 
@@ -3699,7 +3699,7 @@ function renderBody(){const w=el("bodyProgs");w.innerHTML="";
   const g=document.createElement("button");g.className="disc disc-gvt";
   g.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span><span class="emb">German Volume Training</span></span><span class="disc-sub">5 этапов · 10×10 → метод 4 %</span></span><span class="go">›</span>`;
   g.onclick=()=>show("gvt");w.appendChild(g);
-  /* «Живая сталь» — сразу после GVT */
+  /* «Shadowmourne» — сразу после GVT */
   try{w.appendChild(extButton(OW_PROG));}catch(e){}
   const lb=(t,s)=>{const d=document.createElement("p");d.className="bb-lbl";d.innerHTML=t+(s?`<small>${s}</small>`:"");w.appendChild(d);};
   /* старт новичка — сразу перед фулбади Картера: база → переход на авторский фулбади */
@@ -11160,7 +11160,7 @@ const P5_PROG={id:"pl5",plan:1,computed:1,lvl:2,sec:"pwr",eb:"Пауэрлифт
   desc:"Восьминедельный силовой цикл: веса считаются от твоего 1ПМ (задай в «Рабочих весах»). Пн — акцент присед, Ср — жим, Пт — становая. Недели 5–6 выход на пик, неделя 7 разгрузка, неделя 8 — проходка.",
   rebuild(){this.weeks=[1,2,3,4,5,6,7,8].map(n=>({name:"Неделя "+n,days:[plDay(n,0),plDay(n,1),plDay(n,2)].filter(Boolean).map(d=>({name:"5×5 · Н"+n+" · "+d.name,focus:d.focus,ex:d.ex}))}));this.days=this.weeks[0].days;this._seq=null;this.total=auTotal(this);}};
 P5_PROG.rebuild();
-/* ===================== ЖИВАЯ СТАЛЬ (бывш. «Цунами», «Операция Волна», «Три круга ада»; id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
+/* ===================== SHADOWMOURNE «ТЕМНАЯ СКОРБЬ» (бывш. «Живая сталь», «Цунами», «Операция Волна», «Три круга ада»; id opwave) — 4 дня × 3 режима, цикл 12 тренировок без конца =====================
    Движок общий (plan + cyc): позиция = число сохранённых тренировок программы. Веса — обычная двойная прогрессия;
    у каждого режима своё имя упражнения («· LIGHT / MEDIUM / HEAVY»), поэтому и своя история. */
 const OW_RE=/ · (LIGHT|MEDIUM|HEAVY)$/;
@@ -11210,7 +11210,7 @@ const OW_PYR=[2,4,6,8,10,8,6,4,2],OW_PYR_TX="Лесенка 2-4-6-8-10-8-6-4-2 �
 const OW_LT=[["Подтягивания",2,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Тяжело — «⇄ Заменить» на гравитрон или резину."],
   ["Отжимания на брусьях",0,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Не до отказа; тяжело — «⇄ Заменить» на тренажёр для брусьев."]];
 OW_LT.forEach(([n,d,R,tx,,note])=>{const x=OW_DAYS[d].ex[0];x[1]=R.length;x[5]=note;x[7]=tx;});
-const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Живая сталь · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
+const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Shadowmourne «Темная Скорбь» · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
 OW_PROG.days=OW_DAYS;OW_PROG.icon="media/ow-icon.webp?v=1";
@@ -11591,7 +11591,7 @@ fbStart();
     c.classList.toggle("tight",c.scrollHeight>c.clientHeight+4);if(key===last)c.scrollTop=y;last=key;wkShowCur();
     requestAnimationFrame(()=>{try{if(c.isConnected){if(c.scrollHeight>c.clientHeight+4)c.classList.add("tight");wkShowCur();}}catch(e){}});}catch(e){console.error(e);}};}
 
-/* «Живая сталь», тяжёлые дни: подводящие подходы перед 3×3 в первом упражнении */
+/* «Shadowmourne», тяжёлые дни: подводящие подходы перед 3×3 в первом упражнении */
 function owLadOn(p){return !!(p&&p.au&&p.au.id==="opwave"&&/HEAVY$/.test(p.name||""));}
 /* веса подводящих — от веса первого рабочего подхода; отмеченные и исправленные руками не трогаем */
 function owLadFill(){if(!current||!owLadOn(current.program))return false;const S=current.sets[0],n=current.program.ex[0][0];
@@ -11611,7 +11611,7 @@ function owLadFill(){if(!current||!owLadOn(current.program))return false;const S
     c.querySelectorAll(".chk").forEach(b=>b.addEventListener("click",()=>{const x=S[+b.dataset.s];if(x&&x.warm&&x.done)restStart(OW_LAD_REST);}));}catch(e){console.error(e);}};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{if(owLadOn(p)&&p.ex[0]===e)r.extra=(r.extra||"")+" · + лесенка 6 подводящих";}catch(err){}return r;};}
 
-/* «Живая сталь», первое упражнение дня: всё считается от тяжёлого дня. Тяжёлый ≈ 85 % от 1ПМ, средний 70 %, лёгкий 60 %.
+/* «Shadowmourne», первое упражнение дня: всё считается от тяжёлого дня. Тяжёлый ≈ 85 % от 1ПМ, средний 70 %, лёгкий 60 %.
    Пока тяжёлого дня не было — 1ПМ из «Рабочих весов», а нет и его — обычная память режима. */
 const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
 {const _ps=prSug;prSug=function(e,p,pr){try{const r=owPct(e,p);if(r)return r;}catch(err){console.error(err);}return _ps.apply(this,arguments);};
@@ -11630,7 +11630,7 @@ const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
     const t=one*OW_PCT[mode];let w=bw?(t>bodyW()?wSnapStep(t-bodyW(),2.5,"down"):0):wFit(t,e[0],"near");
     return {w:Array(ns).fill(w),r:Array(ns).fill(reps),why:Math.round(OW_PCT[mode]*100)+" % от 1ПМ ≈ "+fmtW(Math.round(one))+" кг"+(bw?" (вместе с телом)":"")+" ("+from+"): "+(w>0?(bw?"доп. вес ":"")+fmtW(w)+" кг":"свой вес")};}}
 
-/* «Живая сталь»: раз в 12 недель (от начала программы или прошлой проходки) на тяжёлом дне советуем проходку. Только совет. */
+/* «Shadowmourne»: раз в 12 недель (от начала программы или прошлой проходки) на тяжёлом дне советуем проходку. Только совет. */
 const OW_TEST_DAYS=84;
 function owTestDue(p,n){if(!(n>=8&&n<12))return null;const d=OW_DAYS[n],base=wsubBase(d.ex[0][0]);
   const H=safe.get().filter(h=>h&&h.au&&h.au.id===p.id&&h.date);let from=H.length?H.reduce((a,h)=>h.date<a?h.date:a,H[0].date):((auSt().act||{})[p.id]||{}).start;
@@ -11654,9 +11654,9 @@ function owTestStart(base){const bw=wKind(base)==="bw";
 {const _rw=renderWorkout;renderWorkout=function(){_rw.apply(this,arguments);
   try{if(!current||current.idx!==0||!owLadOn(current.program))return;const c=el("exList").querySelector(".wk-card");if(!c||c.querySelector(".ow-due"))return;
     const due=owTestDue(OW_PROG,auPos(OW_PROG)%12);if(!due)return;const d=document.createElement("div");d.className="prev-line pr-why ow-due";
-    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Живая сталь».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
+    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Shadowmourne».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
 
-/* «Живая сталь», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
+/* «Shadowmourne», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
    [упражнение, чего не хватало, что заменить в списке] */
 {const FIX={"Подтягивания":["pullDb","Подтягивания с отклонением"],"Тяга нижнего блока":["ausRow","Тяга нижнего блока сидя"],"Подъём EZ-штанги на бицепс":["pullChin","Сгибание Зоттмана сидя"],"Разгибания ног в тренажёре":["lunge","Разгибание одной ноги в тренажёре",1]};
   const _wa=wsubAlts;wsubAlts=function(n){if(OW_RE.test(n)&&wsubBase(n)===OW_UPPER){const A=_wa.call(this,"Разведение гантелей лёжа · MEDIUM"),top=["Сведение рук на нижних блоках снизу вверх","Сведение рук на блоках (кроссовер)"];return top.map(t=>A.find(x=>x.n===t)).filter(Boolean).concat(A.filter(x=>!top.includes(x.n)));}let L=_wa.apply(this,arguments);if(OW_RE.test(n)&&wsubBase(n)==="Гиперэкстензия")L=[["gluteKick","блок"],["lcurlSeat","тренажёр"],["hipThr","штанга"]].filter(k=>G2X[k[0]]).map(([k,eq])=>({n:G2X[k].n,eq,m:G2X[k].m})).concat(L.filter(a=>!/тяга/i.test(a.n)));const f=OW_RE.test(n)&&FIX[wsubBase(n)];if(!f||!G2X[f[0]])return L;
@@ -11672,10 +11672,10 @@ function owTestStart(base){const bw=wKind(base)==="bw";
   return {up:0,w:L[2].map(()=>0),r:L[2].slice(),why:"Свой вес: в лёгкий день веса не добавляются"};};}
 {const _po=planOf;planOf=function(e,p){const r=_po.apply(this,arguments);try{const L=p&&p.au&&p.au.id==="opwave"&&OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]));if(L)r.reps=L[4];}catch(err){}return r;};}
 
-/* «Живая сталь»: после завершённой тренировки экран программы сразу пересчитывается (раньше висела старая карточка, а кнопка открывала уже следующий день) */
+/* «Shadowmourne»: после завершённой тренировки экран программы сразу пересчитывается (раньше висела старая карточка, а кнопка открывала уже следующий день) */
 {const _fw=finishWorkout;finishWorkout=function(){const r=_fw.apply(this,arguments);try{if(currentBody&&currentBody.id==="opwave"&&el("bodyDays"))owRender(currentBody);}catch(e){console.error(e);}return r;};
 document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&currentBody&&currentBody.id==="opwave"&&el("owCard")&&el("owCard").offsetParent)owRender(currentBody);}catch(e){}});}
-/* «Живая сталь»: два раза подряд не добрал повторы — приложение предлагает снизить вес на 5–10 % (вес само не меняет) */
+/* «Shadowmourne»: два раза подряд не добрал повторы — приложение предлагает снизить вес на 5–10 % (вес само не меняет) */
 {const _ps=prSug;prSug=function(e,p,pr){const r=_ps.apply(this,arguments);try{if(!r||!p||!p.au||p.au.id!=="opwave"||/^Лесенка /.test(e[7]||"")||!(parseInt(e[2],10)>0)||typeof r.why!=="string")return r;
   const H=[];safe.get().forEach(h=>{if(h&&h.au&&h.au.id==="opwave"&&h.log&&h.log[e[0]])H.push(h.log[e[0]]);});
   const bad=L=>{const d=L.filter(x=>x&&x.done&&!x.warm);return d.length>0&&!d.every(x=>x.r>=parseInt(e[2],10));};

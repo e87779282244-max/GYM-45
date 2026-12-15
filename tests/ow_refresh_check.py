@@ -1,4 +1,4 @@
-# «Живая сталь»: после завершённой тренировки карточка программы показывает следующий день, а не старый
+# «Shadowmourne»: после завершённой тренировки карточка программы показывает следующий день, а не старый
 import asyncio,os,sys
 from playwright.async_api import async_playwright
 H=os.path.abspath(sys.argv[1]);R=[]

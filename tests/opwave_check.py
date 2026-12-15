@@ -1,4 +1,4 @@
-# «Живая сталь» (бывш. «Три круга ада»): 12 тренировок по кругу, контрольные цифры, отдельная память весов режимов, прогрессия, брусья/подтягивания, замены, черновик.
+# «Shadowmourne» (бывш. «Три круга ада»): 12 тренировок по кругу, контрольные цифры, отдельная память весов режимов, прогрессия, брусья/подтягивания, замены, черновик.
 # Запуск: python3 tests/opwave_check.py index.html [папка_скриншотов]
 import asyncio,sys,os,shutil,tempfile,http.server,threading,functools
 from playwright.async_api import async_playwright
@@ -73,7 +73,7 @@ async def m():
     await E("current.sets[0].forEach(s=>s.done=true);finishWorkout()");await pg.wait_for_timeout(200)
     ok('лучший вес записан в 1ПМ',await E("rmReg()['Приседания со штангой']===102.5&&rmMeta()['Приседания со штангой'].src==='Проходка'"))
     w=[await E(PL,k) for k in (1,5,9)];ok('после проходки веса 60/70/85 % от нового 1ПМ',w==[62.5,72.5,87.5],w)
-    ok('в очередь «Живая сталь» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
+    ok('в очередь «Shadowmourne» проходка не входит, совет по приседу убран',await E("auPos(OW_PROG)===9&&!owTestDue(OW_PROG,9)"),await E("auPos(OW_PROG)"))
     await E("el('coolModal').hidden=true;el('gvtModal').hidden=true;safe.set([]);rmRegSet({});current=null;clearDraft();restStop()")
     bad=await E("(()=>{const bad=[];OW_DAYS.forEach(d=>d.ex.forEach(e=>{const L=wsubAlts(e[0]),q=L.map(a=>a.eq),b=wsubBase(e[0]);const free=q.some(x=>/штанга|гантели|гиря|блин/.test(x)),mach=q.some(x=>/тренажёр|блок/.test(x)),own=q.includes('свой вес');if(L.length<6||!free||!mach||(!own&&!/Махи/.test(b))||L.some(a=>a.n===b||b+' сидя'===a.n))bad.push(e[0]+': '+q.join(','))}));return bad.slice(0,4)})()")
     ok('замены у всех: ≥6, свободный вес + тренажёр/блок + свой вес',not bad,bad)
