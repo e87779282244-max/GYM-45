@@ -2014,7 +2014,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 15.12.2026, 23:00</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 12:24</p>
     </div>
   </section>
 
@@ -11563,6 +11563,7 @@ async function fbDeleteAccount(pass){const u=FB.auth.currentUser;if(!u)return;
   if(fbIsPass(u))await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pass));
   else await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
   clearTimeout(cloudPush._t);cloudPush._t=null;cloudReady=false;
+  try{await wgDrop();}catch(e){} // сводка для виджета — пока код ещё на месте
   const col=FB.fs.collection("users").doc(u.uid).collection("data");const m=await col.doc("meta").get();
   const n=Math.max(m.exists?((m.data()||{}).n|0):0,fbStore.n||0),b=FB.fs.batch(),del=new Set(["meta"]);
   for(let i=0;i<n;i++)del.add("c"+i);
@@ -11682,6 +11683,78 @@ document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&curre
   const W=Math.max(0,...(r.w||[]).map(x=>+x||0),...(H.length?H[H.length-1].filter(x=>x&&x.done&&!x.warm).map(x=>+x.w||0):[]));
   if(W>0&&H.length>=2&&bad(H[H.length-1])&&bad(H[H.length-2]))r.why+=" · Два раза подряд не добрал повторы — можно снизить вес на 5–10 % ("+fmtW(wFit(W*.9,e[0],"near"))+"–"+fmtW(wFit(W*.95,e[0],"near"))+" кг). Это совет, вес сам не меняется.";
   }catch(err){}return r;};}
+
+/* ===================== ВИДЖЕТ НА ЭКРАН «ДОМОЙ» =====================
+   Включается вручную в «Профиле». Приложение кладёт короткую сводку (ближайшая тренировка, вода, питание, неделя)
+   в widgets/{код}; прочитать её может только тот, у кого есть код (40 случайных знаков). Виджет только читает.
+   Сам код лежит в users/{uid}/data/widget — поэтому на всех устройствах он один, а писать в сводку может только владелец.
+   Почты, веса тела, истории и замеров в сводке нет. */
+const WG={uid:null,code:"",last:"",at:0,t:null,busy:false,err:""};
+function wgMap(){return FB.fs.collection("users").doc(CLOUD_UID).collection("data").doc("widget");}
+function wgDoc(c){return FB.fs.collection("widgets").doc(c);}
+function wgOn(){return !!(CLOUD&&CLOUD.fb&&cloudReady&&CLOUD_UID);}
+function wgCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";let s="";while(s.length<40){const b=crypto.getRandomValues(new Uint8Array(64));for(const x of b)if(x<A.length*4&&s.length<40)s+=A[x%A.length];}return s;}
+/* тренировка программы «как перед стартом» — без запуска и без записи */
+function wgPlan(x){
+  if(x.k.startsWith("au:")){const p=auAll().find(q=>"au:"+q.id===x.k),n=p&&auPlanNext(p);if(!n)return null;const w=p.weeks[n.w],d=w.days[n.d];
+    return {p:{name:d.name,ex:d.ex,sec:p.sec||"body",rest:d.rest||w.rest||p.rest,au:{id:p.id,w:n.w},planR:d.planR?1:0,fixed:p.sec==="pwr"?1:0,wPlan:p.rebuild?1:0},f:planOf,comp:!!p.computed};}
+  if(x.k==="gvt2"){const P=g2Active(),s=P&&g2NextSlot(P);return s&&s.kind==="train"?{p:g2Build(P,s),f:(e,p,i)=>gvtPlanOf(p,i),comp:true}:null;}
+  if(x.k==="w531"){const c=w5Active(),n=c?w5Next(c):-1;return n>=0?{p:w5Build(c,n),f:(e,p,i)=>w5PlanOf(p,i),comp:true}:null;}
+  if(x.k==="lz"){const P=lzActive();return P?{p:lzPlan(P,lzState(P)),f:(e,p,i)=>lzPlanOf(p,i),comp:true}:null;}
+  if(x.k==="tx"){const P=txActive();return P?{p:txPlan(P,txState(P)),f:(e,p,i)=>txPlanOf(p,i),comp:true}:null;}
+  if(x.k==="cj"){const P=cjActive();return P?{p:cjPlan(P,cjState(P)),f:(e,p,i)=>cjPlanOf(p,i),comp:true}:null;}
+  return null;}
+function wgEx(x){const dv=dayView;try{const r=wgPlan(x);if(!r)return [];dayView={p:r.p,computed:r.comp};
+  return r.p.ex.slice(0,12).map((e,i)=>{let q={sets:e[1],reps:e[2],w:""};try{q=r.f(e,r.p,i);}catch(err){}
+    const rp=String(q.reps==null?"":q.reps).split(" · ")[0],lad=!i&&owLadOn(r.p);let w=String(q.w||"").split(" · ")[0].replace("вес подбери сам","").replace("вес вручную","");if(w.length>16||/^0 кг/.test(w))w="";
+    return {n:String(e[0]).split(" · ")[0].slice(0,60),s:(lad?"10→3, ":"")+(/[→\/]/.test(rp)?rp:q.sets+"×"+rp),w:w};});}
+  catch(err){return [];}finally{dayView=dv;}}
+function wgData(){const t=localDate(),L=mpList().map(x=>({x:x,n:x.next||"9999"})).sort((a,b)=>a.n.localeCompare(b.n)),o={v:1,day:t};
+  const nm=x=>String(dashNextName(x)||x.t).replace(/^[^A-Za-zА-Яа-яЁё0-9«]+/,"").slice(0,60);
+  const f=L.find(y=>y.n!=="9999")||L[0];
+  if(f){const x=f.x,N={t:nm(x),prog:String(x.t).split(" · ")[0].slice(0,60),sub:String(x.s||"").slice(0,90),date:x.next||null,ex:wgEx(x)};
+    const m=/^(.*) · (LIGHT|MEDIUM|HEAVY)$/.exec(N.t);if(m){N.t=m[1];N.mode=m[2];}
+    if(x.k==="au:opwave"){N.num=auPos(OW_PROG)%12+1;N.of=12;
+      /* до какого часа рекомендован отдых — тот же расчёт, что на экране программы */
+      const l=auPlanLast(OW_PROG),k=l&&/(LIGHT|MEDIUM|HEAVY)$/.exec(l.name||""),M=k&&OW_M.find(z=>z.k===k[1]),s=l&&Date.parse(l.st||"");if(M&&s)N.until=s+(+l.dur||0)*1000+parseInt(M.rec,10)*36e5;}
+    o.next=N;o.more=L.filter(y=>y!==f).slice(0,3).map(y=>({t:nm(y.x).replace(/ · (LIGHT|MEDIUM|HEAVY)$/,""),date:y.x.next||null}));}
+  o.week={d:weekDone(),p:weekPlan()};
+  try{const n=wtNorm();o.water={ml:Math.round(wtDrunk()),norm:n?n.ml:0};}catch(e){}
+  try{const m=anFoodDays()[t]||{kcal:0,p:0,f:0,c:0},g=NTN()&&ntT()?ntTarget(ntT()):null,R=v=>Math.round(+v||0);
+    o.food={k:R(m.kcal),p:R(m.p),f:R(m.f),c:R(m.c)};if(g&&g.kcal)o.food.g={k:R(g.kcal),p:R(g.p),f:R(g.f),c:R(g.c)};}catch(e){}
+  return o;}
+async function wgPush(){clearTimeout(WG.t);WG.t=null;if(!wgOn()||!WG.code||WG.uid!==CLOUD_UID)return;
+  const code=WG.code,d=JSON.stringify(wgData());if(d===WG.last)return;
+  try{await wgDoc(code).set({d:d,at:Date.now()});if(WG.code===code){WG.last=d;WG.at=Date.now();WG.err="";}}catch(e){WG.err=(e&&e.code)||"error";throw e;}}
+function wgLater(ms){if(!WG.code)return;clearTimeout(WG.t);WG.t=setTimeout(()=>wgPush().catch(()=>{}),ms||1800);}
+/* вход выполнен: узнать код этого аккаунта и обновить сводку */
+async function wgInit(){if(!wgOn()||WG.uid===CLOUD_UID)return;const u=CLOUD_UID;WG.uid=u;WG.code="";WG.last="";
+  try{const s=await wgMap().get();if(CLOUD_UID!==u)return;WG.code=s.exists&&(s.data()||{}).id||"";wgRender();if(WG.code)await wgPush();}catch(e){if(!WG.code)WG.uid=null;}}
+async function wgEnable(){const code=wgCode(),B=FB.fs.batch();B.set(wgMap(),{id:code});await B.commit();
+  WG.uid=CLOUD_UID;WG.code=code;WG.last="";
+  try{await wgPush();}catch(e){WG.code="";const D=FB.fs.batch();D.delete(wgMap());try{await D.commit();}catch(x){}throw e;}}
+/* сначала сама сводка, потом код: без кода стереть сводку уже нельзя */
+async function wgDrop(){if(!WG.code)return;clearTimeout(WG.t);WG.t=null;const c=WG.code;WG.code="";
+  try{const A=FB.fs.batch();A.delete(wgDoc(c));await A.commit();const B=FB.fs.batch();B.delete(wgMap());await B.commit();WG.last="";}catch(e){WG.code=c;throw e;}}
+function wgText(){return "Код виджета Gym 45: "+WG.code;}
+async function wgCopy(){const s=wgText();try{await navigator.clipboard.writeText(s);toast("Код скопирован — вставь его в чат с Claude");}
+  catch(e){const i=el("wgVal");if(i){i.hidden=false;i.focus();i.select();}toast("Выдели и скопируй код вручную");}}
+function wgRender(){const a=el("fbAcc");let c=el("wgAcc");if(!a||!wgOn()){if(c)c.remove();return;}
+  if(!c){c=document.createElement("div");c.className="card fb-acc";c.id="wgAcc";a.after(c);}
+  c.innerHTML=WG.code?`<h3>Виджет на экран «Домой»</h3><p class="nt-sub">Включён. Сводка обновляется сама: ближайшая тренировка, вода, питание. Её увидит любой, у кого есть код, — не публикуй его.</p>
+     <button class="btn" type="button" id="wgCp">Скопировать код</button><input id="wgVal" class="food-in" readonly hidden value="${wgText()}"><button type="button" class="fb-skip" id="wgOff">Выключить виджет</button><p class="nt-sub fb-bad" id="wgMsg"></p>`
+    :`<h3>Виджет на экран «Домой»</h3><p class="nt-sub">Ближайшая тренировка, вода и питание прямо на рабочем столе iPhone. Сводка будет доступна по секретному коду, без входа.</p>
+     <button class="btn" type="button" id="wgGo">Включить виджет</button><p class="nt-sub fb-bad" id="wgMsg"></p>`;
+  const act=async(b,fn,okT)=>{if(WG.busy)return;WG.busy=true;b.disabled=true;let er="";
+    try{await fn();toast(okT);}catch(e){er=/permission/.test((e&&e.code)||"")?"Firebase не пускает: сначала обнови правила (Firestore → Rules → Publish) и попробуй через минуту.":"Не получилось — проверь интернет и попробуй ещё раз.";}
+    WG.busy=false;wgRender();const m=el("wgMsg");if(m)m.textContent=er;};
+  if(el("wgGo"))el("wgGo").onclick=e=>act(e.currentTarget,wgEnable,"Виджет включён");
+  if(el("wgCp"))el("wgCp").onclick=wgCopy;
+  if(el("wgOff"))el("wgOff").onclick=e=>act(e.currentTarget,wgDrop,"Виджет выключен, сводка удалена");}
+{const _cp=cloudPush;cloudPush=function(){const r=_cp.apply(this,arguments);wgLater();return r;};
+ const _ar=fbAccRender;fbAccRender=function(){_ar.apply(this,arguments);try{if(!CLOUD){WG.uid=null;WG.code="";WG.last="";clearTimeout(WG.t);WG.t=null;}wgRender();wgInit();}catch(e){console.error(e);}};
+ const _cr=cloudRefreshUI;cloudRefreshUI=function(){_cr.apply(this,arguments);wgLater();};
+ document.addEventListener("visibilitychange",()=>{if(!WG.code)return;if(document.visibilityState==="hidden")wgPush().catch(()=>{});else wgLater(2500);});}
 </script>
 
 </html>
