@@ -2014,7 +2014,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 13:46</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 18:03</p>
     </div>
   </section>
 
@@ -2988,15 +2988,20 @@ function brkLast(p){try{let ds=[];const rd=a=>(a||[]).map(r=>r.finishedAt||r.dat
 function brkGap(p){const L=brkLast(p);if(!L)return 0;return Math.max(0,Math.round((Date.parse(localDate()+"T12:00")-Date.parse(L+"T12:00"))/864e5));}
 /* «начать заново» — для программ, у которых есть свой старт */
 function brkRestart(p){if(p.w5)return ()=>{w5Form="new";show("w531");};if(p.lz)return ()=>{lzFormOpen=true;show("lz");};if(p.tx)return ()=>{txFormOpen=true;show("tx");};
-  if(p.cj)return ()=>{cjFormOpen=true;show("cj");};return null;}
+  if(p.cj)return ()=>{cjFormOpen=true;show("cj");};
+  /* авторские программы по плану: прежний проход — в архив «Прогресса», позиция с первой тренировки; история и веса остаются */
+  const q=brkAu(p);if(q)return ()=>{auPlanEnd(q,true);const v=auSt();v.act=v.act||{};v.act[q.id]={start:localDate(),base:auCount(q.id)};auSave(v);
+    try{renderDashActive();}catch(e){}try{onbGo(q.id);}catch(e){}toast("«"+q.name+"» начата заново — с первой тренировки");};
+  return null;}
+function brkAu(p){try{if(!(p&&p.au&&p.au.id))return null;const q=auAll().find(x=>x.id===p.au.id);return q&&q.plan&&auAct(q)?q:null;}catch(e){return null;}}
 function brkLighten(pc){if(!current)return;const f=1-pc/100;
   current.sets.forEach((ss,i)=>{const nm=(current.program.ex[i]||[])[0];ss.forEach(x=>{if(!(x.w>0))return;const k=wKind(nm);
     x.w=k?wSnap(x.w*f,k,"down"):Math.floor(x.w*f*2+1e-9)/2;});});
   current.brk=pc;current.program=Object.assign({},current.program,{focus:(current.program.focus||"")+" · после перерыва −"+pc+" %"});saveDraft();renderWorkout();}
 function brkCyc(p){try{return p.w5?w5Active():p.lz?lzActive():p.tx?txActive():p.cj?cjActive():p.gvt?gvtActive():null;}catch(e){return null;}}
-function brkAsk(p,gap,go){const pc=brkPct(gap),box=el("gvtMbox"),cy=brkCyc(p),fresh=!!(cy&&!(cy.recs||[]).length),rs=gap>=30&&!fresh?brkRestart(p):null;
+function brkAsk(p,gap,go){const pc=brkPct(gap),box=el("gvtMbox"),cy=brkCyc(p),aq=brkAu(p),fresh=!!(cy&&!(cy.recs||[]).length)||!!(aq&&auPos(aq)===0),rs=gap>=30&&!fresh?brkRestart(p):null;
   box.innerHTML=`<h3>Перерыв ${gap} ${plural(gap,"день","дня","дней")}</h3>
-    ${gap>=30&&!fresh?`<p class="gvt-stop">Перерыв больше месяца — программа рекомендует начать сначала${rs?" с новыми максимумами":": с первой недели"}.</p>`:""}
+    ${gap>=30&&!fresh?`<p class="gvt-stop">Перерыв больше месяца — программа рекомендует начать сначала${rs?(aq?": с первой тренировки, веса — по прошлым результатам":" с новыми максимумами"):": с первой недели"}.</p>`:""}
     <p>Первая тренировка после перерыва — легче на ${pc} %: веса снижены и округлены по шагам снаряда. Занятие засчитается, а прогрессия программы не изменится.</p>
     ${rs?`<button class="btn" type="button" id="bkRe">Начать программу заново</button>`:""}
     <button class="btn${rs?" btn-alt":""}" type="button" id="bkY">Легче на ${pc} %</button><button class="btn btn-alt" type="button" id="bkN">Как обычно</button><button class="tm-mini" type="button" id="bkX">Позже</button>`;
@@ -3525,7 +3530,7 @@ function finishWorkout(){
       const dw=current.sets[i].filter(s=>s.done&&s.r>0).map(s=>s.w);
       if(dw.length){const m=Math.max(...dw);if(byLift[lift]==null||m>byLift[lift])byLift[lift]=m;}});
     const reg=rmReg(),upd=[];
-    Object.keys(byLift).forEach(lift=>{if(byLift[lift]>0){const was=reg[lift];rmPut(lift,byLift[lift],"Проходка");if(byLift[lift]!==was)upd.push(lift+" "+byLift[lift]+" кг");}});
+    Object.keys(byLift).forEach(lift=>{if(byLift[lift]>0){const key=prog.owTest?owRmKey(lift):lift,was=reg[key];rmPut(key,byLift[lift],"Проходка");if(byLift[lift]!==was)upd.push(key+" "+byLift[lift]+" кг");}});
     if(upd.length){rmMsg="1ПМ обновлён: "+upd.join(", ")+". ";}
   }
   // 2a · совет при недоборе плана по движениям с весом
@@ -3736,8 +3741,6 @@ renderBody();
 /* ---------- GVT · персональный цикл (алгоритм «ШТУРМ: Режим силы», перенос владельцем) ----------
    42 дня · 14 занятий · А → Б → В · занятие раз в 3 дня.
    n = 0..13: день = n % 3; неделя (с нуля) = floor(n*3/7); плановая дата = старт + 3n дней. */
-function gvtPcts(w,target){const ramp=7-w,base=Math.min(30,target),a=[];
-  for(let i=0;i<10;i++)a.push(i<ramp?Math.round((base+(target-base)*i/ramp)*10)/10:target);return a;}
 const GVT_EX={
   A1:{name:"Жим гантелей лёжа",main:true,db:true},
   A2:{name:"Тяга штанги в наклоне",main:true},
@@ -3756,8 +3759,6 @@ const GVT_DAYS=[{key:"A",name:"А · грудь и спина",ex:["A1","A2","A3
   {key:"B",name:"Б · ноги и пресс",ex:["B1","B2","B3","B4"]},
   {key:"C",name:"В · плечи и руки",ex:["C1","C2","C3","C4"]}];
 const GVT_MAINS=["A1","A2","B1","B2","C1","C2"];
-/* префилл 1ПМ только из записи того же движения в «Рабочих весах» (без пересчёта из чужих максимумов) */
-const GVT_RM_SAME={B1:"Приседания со штангой",C2:"Подъём штанги на бицепс",A2:"Тяга штанги в наклоне",A1:"Жим гантелей лёжа"};
 const GVT_N=14,GVT_ACC_SETS=3,GVT_ACC_R=12,GVT_START=70,GVT_MIN=50,GVT_MAX=75;
 const GVTK="gym45_gvt_v1";
 function gvtStore(){try{const v=JSON.parse(localStorage.getItem(GVTK));if(v&&Array.isArray(v.cycles))return v;}catch(e){}return {cycles:[],activeId:null};}
@@ -3792,7 +3793,6 @@ function gvtSave(v){cyStamp(GVTK,v,"cycles");try{localStorage.setItem(GVTK,JSON.
 function gvtActive(v){v=v||gvtStore();return v.cycles.find(c=>c.id===v.activeId&&!c.closedAt)||null;}
 function gvtNow(){return new Date().toISOString();}
 function addDays(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return localDate(d);}
-function gvtSlot(n){return {n:n,day:n%3,week:Math.floor(n*3/7)};}
 /* ---------- шаг веса по снаряду (решение 31.10) ----------
    Штанга — ближайший вес, который собирается из грифа и блинов калькулятора (по умолчанию гриф 20, блины 20…1,25 → кратно 2,5).
    Гантели +2 кг · доп. вес на подтягиваниях и брусьях +2,5 кг · тренажёры +5 кг. В программах с процентами вес считается
@@ -3827,9 +3827,6 @@ function wStepOv(name){if(wKind(name)==="bar")return 0;const v=+wStepAll()[name]
 function wStepSet(name,v){const a=wStepAll();if(v>0)a[name]=v;else delete a[name];try{localStorage.setItem(WSTK,JSON.stringify(a));}catch(e){}try{cloudPush();}catch(e){}}
 function wSnapStep(x,st,dir){if(!(x>0))return 0;const v=x/st,f=dir==="down"?Math.floor(v+1e-6):dir==="up"?Math.ceil(v-1e-6):Math.ceil(v-0.5-1e-6);return Math.round(f*st*100)/100;}
 function wFit(x,name,dir){const ov=wStepOv(name);if(ov)return wSnapStep(x,ov,dir);const k=wKind(name);return k?wSnap(x,k,dir):x;}
-function gvtRound(x,dir){return dir==="down"?Math.floor(x+1e-8):Math.ceil(x-1e-9);}
-/* GVT: процент от 1ПМ → шаг снаряда (штанга — по блинам, гантели 2, тренажёр 5); остальное — как раньше, целые кг */
-function gvtRoundEx(x,dir,E){const ov=E&&!E.bw?wStepOv(E.name):0;if(ov)return wSnapStep(x,ov,dir==="down"?"down":"up");const k=E&&E.bw?"bw":wKind(E&&E.name);return k?wSnap(x,k,dir==="down"?"down":"up"):gvtRound(x,dir);}
 function gvtOkW(w){return typeof w==="number"&&isFinite(w)&&w>0;}
 function gvtRecs(c,n){return c.recs.filter(r=>r.n===n);}
 function gvtStatus(c,n){const r=gvtRecs(c,n);if(!r.length)return null;return r.some(x=>x.full)?"full":"partial";}
@@ -3837,35 +3834,6 @@ function gvtNextN(c){for(let n=0;n<GVT_N;n++)if(gvtStatus(c,n)!=="full")return n
 function gvtDD(iso){const [y,m,d]=iso.split("-");return d+"."+m;}
 function gvtMainPct(rec){let d=0,t=0;rec.ex.forEach(x=>{if(!x.main)return;const st=x.sets.filter(s=>!s.warm);t+=10;d+=st.filter(s=>s.done).length;});return t?Math.round(d/t*100):0;}
 
-/* память фактических весов: последнее занятие того же дня А/Б/В этого цикла (не из будущего) */
-function gvtPrevRec(c,n){const day=n%3;
-  return c.recs.filter(r=>r.day===day&&r.n<=n&&!r.brk).sort((a,b)=>(b.finishedAt||"").localeCompare(a.finishedAt||""))[0]||null;}
-function gvtBuild(c,n){
-  const sl=gvtSlot(n),D=GVT_DAYS[sl.day],target=c.target[D.key],pcts=gvtPcts(sl.week,target);
-  const prev=gvtPrevRec(c,n),warmOn=!!c.warmup&&sl.week>=3;
-  const ex=[],preset=[],gx=[],prevShow=[];
-  D.ex.forEach(id=>{const E=GVT_EX[id];
-    const pe=prev?prev.ex.find(x=>x.id===id):null,pw=pe?pe.sets.filter(s=>!s.warm):[];
-    prevShow.push(pw.filter(s=>s.done&&s.r>0).map(s=>({r:s.r,w:s.w})));
-    const sets=[];
-    if(E.main){const rm=c.rm[id];
-      if(warmOn)[[20,8],[30,5],[40,3]].forEach(([pc,r])=>sets.push({w:gvtRoundEx(rm*pc/100,c.round,E),r:r,done:false,warm:true,pct:pc,src:"plan"}));
-      pcts.forEach((pc,j)=>{let w=gvtRoundEx(rm*pc/100,c.round,E),src="plan";const ps=pw[j];
-        if(ps&&ps.done&&ps.r>0&&gvtOkW(ps.w)){w=ps.w;src="prev";}
-        sets.push({w:w,r:10,done:false,pct:pc,src:src,rir:""});});
-      const ws=sets.filter(s=>!s.warm).map(s=>s.w);
-      ex.push([E.name,10,10,ws[9],ws]);
-    }else{
-      for(let j=0;j<GVT_ACC_SETS;j++){const ps=pw[j];let w=0,src="manual",r=GVT_ACC_R;
-        if(ps&&ps.done&&ps.r>0&&(E.bw||gvtOkW(ps.w))){w=E.bw?0:ps.w;src="prev";}
-        sets.push({w:w,r:r,done:false,src:src});}
-      ex.push([E.name,GVT_ACC_SETS,"10–15",E.bw?0:null]);
-    }
-    preset.push(sets);gx.push({id:id,main:!!E.main,db:!!E.db,bw:!!E.bw});});
-  return {name:"GVT · №"+(n+1)+" · "+D.name,focus:"Неделя "+(sl.week+1)+" · рабочий "+fmtW(target)+"% · план "+gvtDD(addDays(c.start,n*3)),
-    ex:ex,sec:"body",preset:preset,gx:gx,prevShow:prevShow,
-    gvt:{cycleId:c.id,n:n,day:sl.day,week:sl.week,target:target,pcts:pcts,planned:addDays(c.start,n*3),rm:Object.assign({},c.rm),round:c.round,warm:warmOn}};
-}
 function gvtPlanOf(p,i){const st=p.preset[i].filter(s=>!s.warm),e=p.ex[i],G=p.gx[i];
   const ws=st.map(s=>s.w).filter(gvtOkW);let w="";
   if(ws.length){const lo=Math.min(...ws),hi=Math.max(...ws);w=(lo===hi?lo:lo+"–"+hi)+" кг"+(G.db?" (гантель)":"");}
@@ -3926,7 +3894,7 @@ function gvtRateOpen(uid){const v=gvtStore(),c=gvtActive(v)||v.cycles.find(x=>x.
   if(rec.rating){const nm={hard:"Тяжело",normal:"Нормально",easy:"Легко"}[rec.rating];
     box.innerHTML=head+`<p><b>${rec.autoHard?"Блок остановлен — оценка «Тяжело» присвоена автоматически.":"Оценка: "+nm+"."}</b> Рабочий процент дня ${k.split(" ")[0]}: ${fmtW(rec.target)}% → <b>${fmtW(rec.targetAfter)}%</b>.</p>`+
       (rec.stops||[]).map(s=>`<p class="gvt-note">${GVT_EX[s.id].name}: ${s.reason}.</p>`).join("")+`<button class="btn" type="button" id="gvtMok">Понятно</button>`;
-    el("gvtModal").hidden=false;el("gvtMok").onclick=()=>{el("gvtModal").hidden=true;renderGvt();};return;}
+    el("gvtModal").hidden=false;el("gvtMok").onclick=()=>{el("gvtModal").hidden=true;g2Render();};return;}
   const t=rec.target;
   box.innerHTML=head+`<p>Как прошло? Это меняет рабочий процент только для дня ${k.split(" ")[0]}.</p><div class="gvt-rate">
     <button class="btn btn-alt" type="button" data-r="hard">Тяжело<small>${fmtW(t)}% → ${fmtW(Math.max(GVT_MIN,t-10))}%</small></button>
@@ -3936,7 +3904,7 @@ function gvtRateOpen(uid){const v=gvtStore(),c=gvtActive(v)||v.cycles.find(x=>x.
   el("gvtModal").hidden=false;
   box.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(b.disabled)return;const v2=gvtStore(),c2=v2.cycles.find(x=>x.id===c.id),r2=c2&&c2.recs.find(r=>r.uid===uid);
     if(!r2)return;gvtApplyRating(c2,r2,b.dataset.r);gvtSave(v2);gvtRateOpen(uid);});
-  el("gvtLater").onclick=()=>{el("gvtModal").hidden=true;renderGvt();};}
+  el("gvtLater").onclick=()=>{el("gvtModal").hidden=true;g2Render();};}
 
 /* слияние с облаком: циклы по id, записи по uid (новее — по updatedAt) */
 function mergeGvt(a,b){a=a&&a.cycles?a:{cycles:[],activeId:null};b=b&&b.cycles?b:{cycles:[],activeId:null};
@@ -3951,72 +3919,6 @@ function mergeGvt(a,b){a=a&&a.cycles?a:{cycles:[],activeId:null};b=b&&b.cycles?b
     .sort((x,y)=>(y.createdAt||"").localeCompare(x.createdAt||""));
   return {cycles:cycles,activeId:cand.length?cand[0].id:null};}
 
-/* активация цикла */
-let gvtFormOpen=false,gvtNewArm=0;
-function gvtSameParams(c,rm,start,round){return c.start===start&&c.round===round&&GVT_MAINS.every(id=>c.rm[id]===rm[id]);}
-function gvtActivate(){const v=gvtStore(),a=gvtActive(v),rm={};let bad=false;
-  GVT_MAINS.forEach(id=>{const inp=el("gvtRm_"+id),x=parseFloat(String(inp.value).replace(",","."));
-    const ok=isFinite(x)&&x>0&&x<1000;inp.classList.toggle("bad",!ok);if(ok)rm[id]=Math.round(x*100)/100;else bad=true;});
-  if(bad){toast("Подтверди 1ПМ всех шести движений (> 0)");return;}
-  const start=el("gvtStart").value||localDate(),round=el("gvtRoundUp").classList.contains("on")?"up":"down";
-  if(a&&gvtSameParams(a,rm,start,round)){gvtFormOpen=false;toast("Цикл с этими параметрами уже активен — прогресс сохранён");renderGvt();return;}
-  if(a&&Date.now()-gvtNewArm>4000){gvtNewArm=Date.now();toast("Текущий цикл уйдёт в архив. Нажми ещё раз для подтверждения");return;}
-  const now=gvtNow();
-  if(a){a.closedAt=now;a.updatedAt=now;}
-  const c={id:"gvt-"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),createdAt:now,updatedAt:now,start:start,
-    rm:rm,round:round,warmup:false,target:{A:GVT_START,B:GVT_START,C:GVT_START},recs:[],closedAt:null,completedAt:null};
-  v.cycles.push(c);v.activeId=c.id;gvtSave(v);gvtFormOpen=false;gvtNewArm=0;toast("Цикл активирован");renderGvt();}
-function gvtFormHTML(a){const r=rmReg();
-  const val=id=>a?a.rm[id]:(GVT_RM_SAME[id]&&r[GVT_RM_SAME[id]]?r[GVT_RM_SAME[id]]:"");
-  const round=a?a.round:"up";
-  return `<div class="card"><h3 style="margin:0 0 4px;font-family:var(--dsp)">${a?"Новый цикл":"Активация цикла"}</h3>
-    <p class="gvt-note" style="margin-bottom:12px">Подтверди 1ПМ каждого основного движения отдельно — можно ввести уже известный максимум, новая попытка не нужна. Значения зафиксируются на весь цикл.</p>
-    <div class="gvt-rm">${GVT_MAINS.map(id=>`<label for="gvtRm_${id}">${GVT_EX[id].name}<small>${GVT_DAYS[["A","B","C"].indexOf(id[0])].name}${GVT_EX[id].db?" · вес одной гантели":""}</small></label>
-      <input id="gvtRm_${id}" inputmode="decimal" placeholder="кг" value="${val(id)}">`).join("")}</div>
-    <div class="field"><label for="gvtStart">Дата начала</label><input id="gvtStart" type="date" value="${a?a.start:localDate()}"></div>
-    <div class="gvt-opt" style="margin-bottom:14px"><span>Округление веса до целого кг</span><div class="seg">
-      <button class="seg-b${round==="down"?" on":""}" id="gvtRoundDown" type="button">Вниз</button><button class="seg-b${round==="up"?" on":""}" id="gvtRoundUp" type="button">Вверх</button></div></div>
-    <button class="btn" type="button" id="gvtGo">${a?"Начать новый цикл":"Активировать цикл"}</button>
-    ${a?`<button class="tm-mini" type="button" id="gvtCancel" style="margin-top:10px">Отмена</button>`:""}</div>`;}
-function renderGvt(){const w=el("gvtBody");if(!w)return;const v=gvtStore(),c=gvtActive(v);
-  if(!c||gvtFormOpen){w.innerHTML=gvtFormHTML(c);
-    el("gvtRoundDown").onclick=()=>{el("gvtRoundDown").classList.add("on");el("gvtRoundUp").classList.remove("on");};
-    el("gvtRoundUp").onclick=()=>{el("gvtRoundUp").classList.add("on");el("gvtRoundDown").classList.remove("on");};
-    el("gvtGo").onclick=gvtActivate;if(el("gvtCancel"))el("gvtCancel").onclick=()=>{gvtFormOpen=false;renderGvt();};
-    gvtArchiveHTML(v,w);return;}
-  const nx=gvtNextN(c),today=localDate(),full=[...Array(GVT_N).keys()].filter(n=>gvtStatus(c,n)==="full").length;
-  const curWeek=Math.min(5,Math.max(0,Math.floor((new Date(today+"T12:00")-new Date(c.start+"T12:00"))/864e5/7)));
-  let html=`<div class="card gvt-sum"><h3>${c.completedAt?"Цикл завершён ✓":"Цикл активен"} · старт ${gvtDD(c.start)}</h3>
-    <div class="gvt-bar"><i style="width:${Math.round(full/GVT_N*100)}%"></i></div>
-    <div class="gvt-kv"><span>Выполнено ${full} из ${GVT_N}</span><span>Календарная неделя ${curWeek+1} из 6</span></div>
-    <div class="gvt-kv"><span>А ${fmtW(c.target.A)}%</span><span>Б ${fmtW(c.target.B)}%</span><span>В ${fmtW(c.target.C)}%</span></div>
-    <div class="gvt-opt"><span>Округление</span><div class="seg"><button class="seg-b${c.round==="down"?" on":""}" data-round="down" type="button">Вниз</button><button class="seg-b${c.round==="up"?" on":""}" data-round="up" type="button">Вверх</button></div></div>
-    <div class="gvt-opt"><span>Разогрев 20/30/40 % с 4-й недели</span><div class="seg"><button class="seg-b${c.warmup?"":" on"}" data-warm="0" type="button">Выкл</button><button class="seg-b${c.warmup?" on":""}" data-warm="1" type="button">Вкл</button></div></div>
-    <p class="gvt-note">1ПМ цикла: ${GVT_MAINS.map(id=>GVT_EX[id].name.split(" ").slice(0,2).join(" ")+" "+fmtW(c.rm[id])).join(" · ")} кг</p></div>`;
-  const pend=c.recs.filter(r=>!r.rating).slice(-1)[0];
-  if(pend)html+=`<div class="gvt-pend"><span>Оцени занятие №${pend.n+1}</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="gvtPend">Оценить</button></div>`;
-  html+=`<div class="stack gvt-sess" id="gvtSess"></div>
-    <button class="btn btn-alt" type="button" id="gvtNew">Новый цикл</button>`;
-  w.innerHTML=html;
-  const list=el("gvtSess");
-  for(let n=0;n<GVT_N;n++){const sl=gvtSlot(n),st=gvtStatus(c,n),pl=addDays(c.start,n*3),recs=gvtRecs(c,n);
-    const b=document.createElement("button");b.type="button";b.className="disc"+(n===nx?" next":"")+(st==="full"?" full":"");
-    let stt=st==="full"?"✓":st==="partial"?"◐ "+Math.max(...recs.map(gvtMainPct))+"%":(n===nx?(pl>today?"раньше срока ▶":"▶"):"");
-    b.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span>№${n+1} · ${GVT_DAYS[sl.day].name}</span><span class="disc-sub">Неделя ${sl.week+1} · план ${gvtDD(pl)}${n===nx?" · следующее":""}</span></span><span class="gvt-st${st==="full"?" full":""}">${stt}</span>`;
-    b.onclick=()=>{const cc=gvtActive();if(!cc)return;startWorkout(gvtBuild(cc,n),true);};
-    list.appendChild(b);}
-  w.querySelectorAll("[data-round]").forEach(b=>b.onclick=()=>{const v2=gvtStore(),c2=gvtActive(v2);c2.round=b.dataset.round;c2.updatedAt=gvtNow();gvtSave(v2);renderGvt();});
-  w.querySelectorAll("[data-warm]").forEach(b=>b.onclick=()=>{const v2=gvtStore(),c2=gvtActive(v2);c2.warmup=b.dataset.warm==="1";c2.updatedAt=gvtNow();gvtSave(v2);renderGvt();});
-  if(el("gvtPend"))el("gvtPend").onclick=()=>gvtRateOpen(pend.uid);
-  el("gvtNew").onclick=()=>{gvtFormOpen=true;gvtNewArm=0;renderGvt();window.scrollTo(0,0);};
-  gvtArchiveHTML(v,w);}
-function gvtArchiveHTML(v,w){const arch=v.cycles.filter(c=>c.closedAt);if(!arch.length)return;
-  const d=document.createElement("div");d.className="card";
-  d.innerHTML=`<h3 style="margin:0 0 8px;font-family:var(--dsp)">Архив циклов</h3><div class="rm-list">${arch.map(c=>{const f=[...Array(GVT_N).keys()].filter(n=>gvtStatus(c,n)==="full").length;
-    return `<div class="rm-row"><span class="k">Старт ${gvtDD(c.start)}</span><span class="v">${f}/${GVT_N} <small>занятий · ${c.recs.length} записей</small></span></div>`;}).join("")}</div>`;
-  w.appendChild(d);}
-/* экран рисуется при открытии (applyScreen → renderGvt) */
-/* карточка «Активная программа» на главном: только если программа активирована */
 
 /* ===================== 5/3/1 · Джим Вендлер =====================
    Источники (файлы владельца): «5/3/1: The Simplest and Most Effective Training System» (2009),
@@ -4151,7 +4053,7 @@ function w5Record(){const p=current.program,g=p.w5,v=w5Store(),c=v.cycles.find(x
   const now=w5Now(),rec={uid:c.id+"-"+g.s+"-"+Date.now().toString(36),brk:current.brk||undefined,s:g.s,wave:g.wave,finishedAt:now,updatedAt:now,lifts:lifts,full:full};
   rec.pr=Object.keys(lifts).filter(l=>lifts[l].e1>0&&lifts[l].amrap&&lifts[l].e1>w5Best(v,l));
   c.recs.push(rec);if(w5Next(c)<0&&!c.completedAt)c.completedAt=now;c.updatedAt=now;w5Save(v);return rec;}
-/* предложение ТМ на следующий цикл: не закрыл норму в последнем подходе → откат к 90% расчётного 1ПМ, иначе +шаг */
+/* предложение ТМ на следующий цикл: не закрыл норму в последнем подходе (хотя бы раз за цикл) → ТМ −10 %, иначе +шаг */
 /* штанга 5/3/1: ближайший вес из блинов (при равенстве — вверх, как раньше), не легче грифа */
 function w5Bar(x){const d=wBar(x,"down"),u=wBar(x,"up");return x-d<u-x-1e-9?d:u;}
 /* последний подход не отмечен → «не смог» (сколько повторов) или «не делал» */
@@ -4174,7 +4076,7 @@ function w5Suggest(c){const out={},inc=c.inc==="small"?{up:1,low:2.5}:{up:2.5,lo
       out[l]={tm:c.tm[l],why:any?"нет данных (последний подход не отмечен) → ТМ без изменений":"не тренировалось в этом цикле → ТМ без изменений"};return;}
     const miss=rs.filter(x=>x.need&&x.w&&!x.ok&&(x.r>0||x.amrap||x.fail));
     const best=Math.max(0,...rs.map(x=>x.e1||0));
-    if(miss.length){const nt=best>0?w5R(best*.9,c.step):w5R(c.tm[l]*.9,c.step);out[l]={tm:Math.min(nt,c.tm[l]),why:"не закрыта норма ("+miss.map(x=>fmtW(x.w)+"×"+x.r+" из "+x.need).join(", ")+") → откат к 90% расч. 1ПМ"};}
+    if(miss.length){out[l]={tm:w5R(c.tm[l]*.9,c.step),why:"не закрыта норма ("+miss.map(x=>fmtW(x.w)+"×"+x.r+" из "+x.need).join(", ")+") → откат ТМ на 10 %"};}
     else out[l]={tm:c.tm[l]+(W5L[l].up?inc.up:inc.low),why:"норма закрыта → +"+fmtW(W5L[l].up?inc.up:inc.low)+" кг"};});
   return out;}
 
@@ -4246,7 +4148,7 @@ function renderW5(){const w=el("w5Body");if(!w)return;const v=w5Store(),c=w5Acti
   const S=w5Sessions(c),nx=w5Next(c),done=S.filter((_,i)=>w5Recs(c,i).length).length,pk=w5PctKey(c),P=W5_PH[c.phase];
   const last=w5LastUid&&c.recs.find(r=>r.uid===w5LastUid);
   if(last){const ls=Object.keys(last.lifts).map(l=>{const x=last.lifts[l];return `<div class="rm-row"><span class="k">${W5L[l].s} · ${fmtW(x.w)} кг × ${x.r||"—"}${x.need?" <small>(норма "+x.need+")</small>":""}</span><span class="v">${x.e1?fmtW(Math.round(x.e1))+" <small>расч. 1ПМ</small>":""}${last.pr.includes(l)?" 🏆":""}</span></div>`;}).join("");
-    html+=`<div class="card"><h3 style="margin:0 0 6px;font-family:var(--dsp)">Итог занятия${last.pr.length?" · рекорд!":""}</h3><div class="rm-list">${ls}</div>${Object.values(last.lifts).some(x=>x.need&&!x.ok)?`<p class="gvt-note" style="margin-top:8px">Норма в последнем подходе не закрыта — это нормально в плохой день. Если повторится, на следующий цикл ТМ откатится к 90% расчётного 1ПМ.</p>`:""}</div>`;}
+    html+=`<div class="card"><h3 style="margin:0 0 6px;font-family:var(--dsp)">Итог занятия${last.pr.length?" · рекорд!":""}</h3><div class="rm-list">${ls}</div>${Object.values(last.lifts).some(x=>x.need&&!x.ok)?`<p class="gvt-note" style="margin-top:8px">Норма в последнем подходе не закрыта — это бывает в плохой день. На следующий цикл ТМ этого движения откатится на 10 %.</p>`:""}</div>`;}
   const unk=c.recs.filter(r=>Object.values(r.lifts||{}).some(x=>x.unk))[0];
   if(unk)html+=`<div class="gvt-pend"><span>Последний подход не отмечен — ответь, чтобы посчитать ТМ</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="w5Unk" data-u="${unk.uid}">Ответить</button></div>`;
   html+=`<div class="card gvt-sum"><h3>${c.completedAt?"Цикл "+(c.n||1)+" завершён ✓":"Цикл "+(c.n||1)+" · "+P.t}</h3>
@@ -4261,7 +4163,7 @@ function renderW5(){const w=el("w5Body");if(!w)return;const v=w5Store(),c=w5Acti
     <details class="card gvt-about"><summary><span class="tag">Правила программы</span><span class="gvt-more">Подробнее</span></summary><div class="wod-desc">
       <p><b>ТМ</b> — 90% реального 1ПМ; все проценты от него. Стартуй легко: так прогресс идёт дольше.</p>
       <p><b>Последний подход</b> с «+» — максимум повторов, но не до отказа. Именно он двигает прогресс. На разгрузке «+» нет.</p>
-      <p><b>После цикла</b> ТМ: +2,5 кг жимы, +5 кг присед и становая. Не закрыл норму — откат движения к 90% расчётного 1ПМ (вес × повт × 0,0333 + вес); остальные растут дальше. Обычно 5–7 циклов до первого отката.</p>
+      <p><b>После цикла</b> ТМ: +2,5 кг жимы, +5 кг присед и становая. Не закрыл норму хотя бы раз за цикл — ТМ этого движения −10 %; остальные растут дальше. Обычно 5–7 циклов до первого отката.</p>
       <p><b>Плохой день</b> — сделай норму и уходи, но не пропускай. Отдых между подходами 3–5 мин, в подсобке 30 с – 3 мин.</p>
       <p><b>Соревнования</b>: межсезонье (8+ нед.) → предсоревновательный (4 нед., синглы 85/92,5 и 85/95% цели) → подводка (3 недели + неделя старта). Подходы на помосте: 85 / 92,5 / 100% цели. После старта — 1–3 недели отдыха.</p></div></details>`;
   w.innerHTML=html;w5Wire(v,c);
@@ -11661,14 +11563,14 @@ const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
   function owPct(e,p){if(!p||!p.au||p.au.id!=="opwave"||!p.ex||p.ex[0]!==e)return null;
     const m=OW_RE.exec(e[0]);if(!m)return null;const mode=m[1],base=wsubBase(e[0]),bw=wKind(e[0])==="bw",ns=rScaleSets(e[1],e),reps=parseInt(e[2],10);
     if(/гравитрон|резин|тренаж[её]р для брусьев/i.test(base))return null;
-    const hn=base+" · HEAVY",hp=lastResult(hn),rm=+((rmReg()||{})[base]||0);let one=0,from="";
-    const ma=rmMeta()[base],fresh=rm>0&&hp&&ma&&ma.at&&localDate(new Date(ma.at))>=hp.date;
+    const hn=base+" · HEAVY",hp=lastResult(hn),rk=owRmKey(base),rm=owRm(base);let one=0,from="";
+    const ma=rmMeta()[rk],fresh=rm!=null&&hp&&ma&&ma.at&&localDate(new Date(ma.at))>=hp.date;
     if(fresh){const B=bw?bodyW():0;if(bw&&!(B>0))return null;one=B+rm;from=(ma.src||"«Рабочие веса»").toLowerCase();}
     else if(mode!=="HEAVY"&&hp){const he=[hn,3,(OW_DAYS.flatMap(d=>d.ex).find(x=>x[0]===hn)||[])[2]||3,e[3],null,"",0,180],sg=_ps(he,{au:{id:"opwave"},sec:"body",ex:[he]},hp);
       const H=sg&&sg.w?sg.w[0]:Math.max(...hp.sets.map(x=>x.w||0));
       if(bw){const B=bodyW();if(!(B>0))return null;one=(B+H)/OW_PCT.HEAVY;}else if(H>0)one=H/OW_PCT.HEAVY;
       from="тяжёлый день "+(H>0?fmtW(H)+" кг":"своим весом");}
-    else if(!bw&&rm>0&&(mode!=="HEAVY"||!hp)){one=rm;from="«Рабочие веса»";}
+    else if(rm!=null&&(mode!=="HEAVY"||!hp)){const B=bw?bodyW():0;if(bw&&!(B>0))return null;one=B+rm;from=(ma&&ma.src||"«Рабочие веса»").toLowerCase();}
     if(!(one>0))return null;
     const t=one*OW_PCT[mode];let w=bw?(t>bodyW()?wSnapStep(t-bodyW(),2.5,"down"):0):wFit(t,e[0],"near");
     return {w:Array(ns).fill(w),r:Array(ns).fill(reps),why:Math.round(OW_PCT[mode]*100)+" % от 1ПМ ≈ "+fmtW(Math.round(one))+" кг"+(bw?" (вместе с телом)":"")+" ("+from+"): "+(w>0?(bw?"доп. вес ":"")+fmtW(w)+" кг":"свой вес")};}}
@@ -11677,12 +11579,24 @@ const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
 const OW_TEST_DAYS=84;
 function owTestDue(p,n){if(!(n>=8&&n<12))return null;const d=OW_DAYS[n],base=wsubBase(d.ex[0][0]);
   const H=safe.get().filter(h=>h&&h.au&&h.au.id===p.id&&h.date);let from=H.length?H.reduce((a,h)=>h.date<a?h.date:a,H[0].date):((auSt().act||{})[p.id]||{}).start;
-  const m=rmMeta()[base];if(m&&m.at&&m.src==="Проходка"){const t=localDate(new Date(m.at));if(!from||t>from)from=t;}
+  const m=rmMeta()[owRmKey(base)];if(m&&m.at&&m.src==="Проходка"){const t=localDate(new Date(m.at));if(!from||t>from)from=t;}
   if(!from)return null;const days=Math.round((Date.parse(localDate()+"T12:00")-Date.parse(from+"T12:00"))/864e5);
   return days>=OW_TEST_DAYS?{base:base,weeks:Math.floor(days/7)}:null;}
 /* оценка 1ПМ для подбора весов проходки (у брусьев и подтягиваний — вместе с телом) */
-function owOne(base){const bw=wKind(base)==="bw",B=bw?bodyW():0,rm=+((rmReg()||{})[base]||0),hp=lastResult(base+" · HEAVY");
-  const H=hp?Math.max(...hp.sets.map(x=>x.w||0)):0;if(bw&&!(B>0))return 0;return hp&&(H>0||bw)?(B+H)/OW_PCT.HEAVY:rm>0?B+rm:0;}
+function owOne(base){const bw=wKind(base)==="bw",B=bw?bodyW():0,rm=owRm(base),hp=lastResult(base+" · HEAVY");
+  const H=hp?Math.max(...hp.sets.map(x=>x.w||0)):0;if(bw&&!(B>0))return 0;return hp&&(H>0||bw)?(B+H)/OW_PCT.HEAVY:rm!=null?B+rm:0;}
+/* брусья и подтягивания: 1ПМ доп. веса хранится под «… с весом» — общая запись с экраном 1ПМ и тестом стритлифтинга */
+function owRmKey(base){const k=base+" с весом";return RM_LIFTS.some(x=>x[1]===k&&x[3])?k:base;}
+/* 1ПМ движения или null; у брусьев и подтягиваний 0 = без доп. веса — тоже результат */
+function owRm(base){const k=owRmKey(base),v=(rmReg()||{})[k];if(v==null||v==="")return null;const n=+v;if(!isFinite(n))return null;return k!==base?(n>=0?n:null):(n>0?n:null);}
+/* разовый перенос: прежние проходки «Тёмной Скорби» писали брусья/подтягивания под коротким именем. Старая запись не удаляется;
+   в «… с весом» переносится, только если её там нет или короткая запись новее. Повторный запуск ничего не меняет. */
+function owRmMigrate(){try{const r=rmReg(),m=rmMeta();let ch=0;
+  ["Отжимания на брусьях","Подтягивания"].forEach(b=>{const k=owRmKey(b);if(k===b||r[b]==null)return;const mb=m[b]||{},mk=m[k]||{};
+    if(r[k]!=null&&!(mb.at&&(!mk.at||mb.at>mk.at)))return;if(r[k]===r[b]&&mk.at===mb.at)return;
+    r[k]=r[b];if(mb.at)m[k]=Object.assign({},mb);ch=1;});
+  if(ch){try{localStorage.setItem(RMMK,JSON.stringify(m))}catch(e){}rmRegSet(r);}}catch(e){console.error(e);}}
+owRmMigrate();
 const OW_TEST=[[6,.5,1],[4,.65,1],[2,.8,1],[1,.9,0],[1,.975,0],[1,1.025,0]];
 function owTestStart(base){const bw=wKind(base)==="bw";
   startWorkout({name:"Проходка · "+base,focus:"проходка",sec:"body",owTest:base,ex:[[base,3,1,null,[0,0,0],"Разминка 6-4-2, потом одиночные 90 → 97,5 → 102,5 %. Техника сломалась — дальше не добавляй. Жимы и присед — только со страховкой."+(bw?" В поле «Вес» — только доп. отягощение.":""),180]]},false);el("dayStart").click();}

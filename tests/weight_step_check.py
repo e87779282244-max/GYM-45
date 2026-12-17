@@ -36,10 +36,6 @@ async def m():
       const pl=txPlan(P,st,st.next);const ws=[];pl.preset.forEach((ss,i)=>ss.forEach(s=>{if(s.w>0)ws.push(s.w);}));return ws.filter(w=>Math.abs(((w-20)/2)/1.25-Math.round(((w-20)/2)/1.25))>1e-6)})()""")
     ok('ТХ: все веса на штанге собираются из блинов',r==[],r)
 
-    # ---- GVT 1: проценты → шаг снаряда
-    r=await E("""(()=>{return [gvtRoundEx(61.6,'down',GVT_EX.B1),gvtRoundEx(61.6,'up',GVT_EX.B1),gvtRoundEx(41.2,'down',GVT_EX.B2),gvtRoundEx(23.1,'up',GVT_EX.A1)]})()""")
-    ok('GVT 1: присед 61,6 → 60 / 62,5 · тренажёр 41,2 → 40 · гантели 23,1 → 24',r==[60,62.5,40,24],r)
-
     # ---- GVT 2.0: шаг программы и прибавка
     r=await E("""(()=>{const P=g2New({bw:90});return [P.stepM,g2DefStep(P,'bench'),g2DefStep(P,'lcurl'),g2DefStep(P,'dDecl'),g2DefStep(P,'dips'),g2FromLoad(P,'bench',63),g2FromLoad(P,'lcurl',42)]})()""")
     ok('GVT 2.0: тренажёр 5 · штанга по блинам · гантели 2 · доп. вес 2,5; 63 → 65, 42 → 45',r==[5,0,5,2,2.5,65,45],r)
