@@ -926,8 +926,9 @@
 
   /* ---- медиа упражнения (анимации) ---- */
   .ex-media{position:relative;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;margin-bottom:12px;
-    background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;padding:8px;cursor:pointer}
-  .ex-media img,.ex-media video{width:100%;height:100%;object-fit:contain;background:var(--surface-2)}
+    background:var(--surface-2);border:1px solid var(--line);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:8px;cursor:pointer}
+  /* minmax(0,1fr): строка не растёт под размер видео, иначе в низкой рамке низ анимации обрезается */
+  .ex-media img,.ex-media video{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;background:var(--surface-2)}
   .ex-media .play{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:8px;
     background:rgba(10,10,12,.55);color:#fff;display:grid;place-items:center;font-size:14px}
   .player{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.9);
@@ -1056,7 +1057,7 @@
   .wk-dot.cur{background:var(--gold);border-color:var(--gold-ink);transform:scale(1.25)}
   #exList{flex:1;min-height:0;display:flex}
   .wk-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px}
-  .wk-card .ex-media{flex:none;aspect-ratio:auto;height:clamp(110px,27vh,250px);margin-bottom:8px}
+  .wk-card .ex-media{flex:none;aspect-ratio:auto;padding:4px;height:clamp(110px,27vh,250px);margin-bottom:8px}
   .wk-card h3{font-size:18px}
   .wk-card .target{margin-bottom:6px}
   .wk-card .prev-line{margin:0 0 6px;align-self:flex-start}
@@ -2014,7 +2015,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 19:42</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 20:22</p>
     </div>
   </section>
 
