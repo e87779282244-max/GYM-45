@@ -2014,7 +2014,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 18:03</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 18:45</p>
     </div>
   </section>
 
@@ -3072,15 +3072,17 @@ function prRange(e){const t=String(e[5]||"");let m=null;
 function prRirN(v){if(v==null||v==="")return null;const n=parseInt(String(v),10);return isFinite(n)?n:null;}
 function prInc(w,n){const ov=wStepOv(n);if(ov)return ov;const k=wKind(n);if(k==="bar")return Math.max(2.5,Math.round((wBar(w+0.01,"up")-w)*100)/100);if(k&&W_STEP[k])return W_STEP[k];return w>=20||/EZ|штанг|гриф/i.test(String(n||""))?2.5:1;}
 function prSug(e,p,pr){if(p.wPlan||Array.isArray(e[4])||!(e[3]!==0))return null;const ns=rScaleSets(e[1],e),rg=prRange(e);
-  if(pr&&pr.sets&&pr.sets.length){const ps=pr.sets.slice(0,ns);if(!(ps[0].w>0)||!rg)return null;
+  /* прибавку решаем по всем запланированным подходам, даже если сегодня «Устал» и подходов меньше */
+  if(pr&&pr.sets&&pr.sets.length){const full=Math.max(ns,parseInt(e[1],10)||ns),ps=pr.sets.slice(0,full);if(!(ps[0].w>0)||!rg)return null;
     const reps=ps.map(s=>s.r).join("/"),inc=prInc(Math.max(...ps.map(s=>s.w)),e[0]);
-    if(!p.planR&&(ps.length>=ns||pr.skip)&&ps.every(s=>s.r>=rg.hi)){const rr=prRirN(pr.rir);
+    if(!p.planR&&(ps.length>=full||pr.skip)&&ps.every(s=>s.r>=rg.hi)){const rr=prRirN(pr.rir);
       /* запас 0 в последнем подходе — верх диапазона взят на пределе: закрепить вес ещё раз */
       if(rr===0)return {w:null,r:null,why:"Вес тот же: все подходы по "+rg.hi+"+ ("+reps+"), но запас в последнем был 0 — закрепи вес, потом +"+fmtW(inc)+" кг"};
       /* запас 3+ — вес явно лёгкий: два шага сразу */
       if(rr!=null&&rr>=3)return {up:1,w:Array.from({length:ns},(_,j)=>wFit((ps[j]||ps[ps.length-1]).w+inc*2,e[0],"up")),r:Array(ns).fill(rg.lo),why:"↑ +"+fmtW(inc*2)+" кг: все подходы по "+rg.hi+"+ ("+reps+") и запас "+pr.rir+" повт. — вес лёгкий, два шага сразу"};}
-    if(!p.planR&&(ps.length>=ns||pr.skip)&&ps.every(s=>s.r>=rg.hi))
+    if(!p.planR&&(ps.length>=full||pr.skip)&&ps.every(s=>s.r>=rg.hi))
       return {up:1,w:Array.from({length:ns},(_,j)=>wFit((ps[j]||ps[ps.length-1]).w+inc,e[0],"up")),r:Array(ns).fill(rg.lo),why:"↑ +"+fmtW(inc)+" кг: в прошлый раз все подходы по "+rg.hi+"+ ("+reps+") — теперь снова от "+rg.lo+" повт."};
+    if(!pr.unk&&!p.planR&&ps.length<full&&ps.every(s=>s.r>=rg.hi))return {w:null,r:null,why:"Вес тот же: в прошлый раз сделано "+ps.length+" из "+full+" подходов ("+reps+") — сделай все "+full+" по "+rg.hi+"+, потом +"+fmtW(inc)+" кг"};
     return {w:null,r:null,why:pr.unk?"Вес тот же: в прошлый раз не все подходы отмечены — ответь на главной «Не смог / Не делал»":"Вес тот же: добери до "+rg.hi+" повт. в каждом подходе (было "+reps+"), потом +"+fmtW(inc)+" кг"};}
   if(e[3]>0){const rm=(rmReg()||{})[e[0]],lo=rg?rg.lo:(parseInt(e[2],10)||8);
     if(rmAddW(e[0])&&rm!=null&&rm!==""){const bw=bodyW();
@@ -3527,7 +3529,9 @@ function finishWorkout(){
   if(!prog.lz&&(/проходк/i.test(prog.focus||"")||/проходка/i.test(prog.name||""))){ // ЛЗ записывает свой тест сам
     const byLift={};
     prog.ex.forEach((e,i)=>{const lift=e[0];
-      const dw=current.sets[i].filter(s=>s.done&&s.r>0).map(s=>s.w);
+      /* 1ПМ по формуле: 1 повтор — сам вес, больше — оценка (вес·(1+повт/30)); для своего веса считаем с весом тела */
+      const bwL=wKind(lift)==="bw",B=bwL?bodyW():0;
+      const dw=current.sets[i].filter(s=>s.done&&s.r>0&&!s.warm).map(s=>{const w=+s.w||0,r=+s.r;if(r<=1||(bwL&&!(B>0)))return w;return Math.floor((prE1(B+w,r)-B)*2)/2;});
       if(dw.length){const m=Math.max(...dw);if(byLift[lift]==null||m>byLift[lift])byLift[lift]=m;}});
     const reg=rmReg(),upd=[];
     Object.keys(byLift).forEach(lift=>{if(byLift[lift]>0){const key=prog.owTest?owRmKey(lift):lift,was=reg[key];rmPut(key,byLift[lift],"Проходка");if(byLift[lift]!==was)upd.push(key+" "+byLift[lift]+" кг");}});
@@ -11566,8 +11570,8 @@ const OW_PCT={LIGHT:.6,MEDIUM:.7,HEAVY:.85};
     const hn=base+" · HEAVY",hp=lastResult(hn),rk=owRmKey(base),rm=owRm(base);let one=0,from="";
     const ma=rmMeta()[rk],fresh=rm!=null&&hp&&ma&&ma.at&&localDate(new Date(ma.at))>=hp.date;
     if(fresh){const B=bw?bodyW():0;if(bw&&!(B>0))return null;one=B+rm;from=(ma.src||"«Рабочие веса»").toLowerCase();}
-    else if(mode!=="HEAVY"&&hp){const he=[hn,3,(OW_DAYS.flatMap(d=>d.ex).find(x=>x[0]===hn)||[])[2]||3,e[3],null,"",0,180],sg=_ps(he,{au:{id:"opwave"},sec:"body",ex:[he]},hp);
-      const H=sg&&sg.w?sg.w[0]:Math.max(...hp.sets.map(x=>x.w||0));
+    else if(mode!=="HEAVY"&&hp){/* от веса, который реально взят в прошлый тяжёлый день */
+      const H=Math.max(0,...hp.sets.map(x=>x.w||0));
       if(bw){const B=bodyW();if(!(B>0))return null;one=(B+H)/OW_PCT.HEAVY;}else if(H>0)one=H/OW_PCT.HEAVY;
       from="тяжёлый день "+(H>0?fmtW(H)+" кг":"своим весом");}
     else if(rm!=null&&(mode!=="HEAVY"||!hp)){const B=bw?bodyW():0;if(bw&&!(B>0))return null;one=B+rm;from=(ma&&ma.src||"«Рабочие веса»").toLowerCase();}
@@ -11640,7 +11644,7 @@ const OW_ASSIST=/гравитрон|резин|тренаж[её]р для бр�
 document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&currentBody&&currentBody.id==="opwave"&&el("owCard")&&el("owCard").offsetParent)owRender(currentBody);}catch(e){}});}
 /* «Shadowmourne»: два раза подряд не добрал повторы — приложение предлагает снизить вес на 5–10 % (вес само не меняет) */
 {const _ps=prSug;prSug=function(e,p,pr){const r=_ps.apply(this,arguments);try{if(!r||!p||!p.au||p.au.id!=="opwave"||/^Лесенка /.test(e[7]||"")||!(parseInt(e[2],10)>0)||typeof r.why!=="string")return r;
-  const H=[];safe.get().forEach(h=>{if(h&&h.au&&h.au.id==="opwave"&&h.log&&h.log[e[0]])H.push(h.log[e[0]]);});
+  const H=[];safe.get().forEach(h=>{if(h&&!h.brk&&h.au&&h.au.id==="opwave"&&h.log&&h.log[e[0]])H.push(h.log[e[0]]);});/* тренировки после перерыва (облегчённые) неудачей не считаем */
   const bad=L=>{const d=L.filter(x=>x&&x.done&&!x.warm);return d.length>0&&!d.every(x=>x.r>=parseInt(e[2],10));};
   const W=Math.max(0,...(r.w||[]).map(x=>+x||0),...(H.length?H[H.length-1].filter(x=>x&&x.done&&!x.warm).map(x=>+x.w||0):[]));
   if(W>0&&H.length>=2&&bad(H[H.length-1])&&bad(H[H.length-2]))r.why+=" · Два раза подряд не добрал повторы — можно снизить вес на 5–10 % ("+(()=>{const a=wFit(W*.9,e[0],"down");let b=wFit(W*.95,e[0],"down");if(!(b<W))b=a;return a<b?fmtW(a)+"–"+fmtW(b):fmtW(a);})()+" кг). Это совет, вес сам не меняется.";
