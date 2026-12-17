@@ -39,6 +39,18 @@ async def m():
     # всё отмечено — вопроса нет
     await E("safe.set([])");await train([10,10,10])
     ok('все подходы отмечены — вопроса нет',await E("el('gvtModal').hidden&&!safe.get().slice(-1)[0].unk"))
+    # лишняя пустая строка сверх плана — не вопрос; меньше плана — вопрос
+    await E("safe.set([])");await pg.wait_for_timeout(50)
+    await E(f"""(()=>{{current=null;clearDraft();el('gvtModal').hidden=true;safe.set([]);startWorkout({PROG},false);el('dayStart').click();current.sets[0].forEach(s=>{{s.done=true;s.r=10;s.w=60;}});current.sets[0].push({{w:60,r:10,done:false}});current.sets[1].forEach(s=>s.done=true);finishWorkout();}})()""");await pg.wait_for_timeout(600)
+    ok('план сделан, лишний «+ подход» пустой — вопроса нет',await E("el('gvtModal').hidden&&!safe.get().slice(-1)[0].unk"))
+    # запись 15.12: лесенка на брусьях в 10 строк, отмечены 9 из 9 ступеней
+    await E("""(()=>{const n='Отжимания на брусьях · LIGHT';safe.set([{date:'2026-12-15',name:'🟢 Грудь · LIGHT',vol:0,au:{id:'opwave',w:0},unk:[n],log:{[n]:[2,4,6,8,10,8,6,4,2].map(r=>({w:0,r:r,done:true})).concat([{w:0,r:2,done:false}])}}]);el('gvtModal').hidden=true;show('home');renderToday();genAsk();})()""")
+    ok('старая запись «Грудь · LIGHT»: ни вопроса, ни строки на главной; запись не изменена',await E("el('gvtModal').hidden&&!el('guGo')&&safe.get()[0].unk.length===1&&safe.get()[0].log['Отжимания на брусьях · LIGHT'].length===10"))
+    ok('в самой тренировке тоже не спросит',await E("(()=>{const d=OW_DAYS[0];current={sets:d.ex.map((e,i)=>Array.from({length:e[1]},(_,j)=>({w:0,r:5,done:i?true:j<4})))};const r=genUnk({ex:d.ex,au:{id:'opwave',w:0}});current=null;return !r.unk})()"))
+    await E("""(()=>{const a='Отжимания на брусьях · LIGHT',b='Жим гантелей лёжа · LIGHT',S=[{w:20,r:15,done:true},{w:20,r:15,done:false}];safe.set([{date:'2026-12-15',name:'x',vol:0,au:{id:'opwave',w:0},unk:[a,b],log:{[a]:S,[b]:S}}]);genAsk();})()""")
+    ok('если не отмечено и другое упражнение — спрашивает только про него',await E("el('gvtMbox').textContent.includes('Жим гантелей')&&!el('gvtMbox').textContent.includes('брусьях')"))
+    await E("el('gvtMbox').querySelector('[data-o=skip]').click()")
+    ok('ответ записан нужному упражнению, окно закрылось',await E("el('gvtModal').hidden&&safe.get()[0].skipEx['Жим гантелей лёжа · LIGHT']===true&&Object.keys(safe.get()[0].skipEx).length===1"))
     # синхронизация: ответ на одном устройстве не теряется при слиянии
     r=await E("""(()=>{const h={date:'2026-11-01',name:'X',vol:1,log:{A:[{w:60,r:10,done:true},{w:60,r:0,done:false}]},unk:['A']};const cloud=[JSON.parse(JSON.stringify(h))];
       const local=[Object.assign(JSON.parse(JSON.stringify(h)),{skipEx:{A:true}})];delete local[0].unk;const M=mergeHistory(local,cloud),N=mergeHistory(cloud,local);

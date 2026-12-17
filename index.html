@@ -2014,7 +2014,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 18:45</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 19:42</p>
     </div>
   </section>
 
@@ -3030,24 +3030,29 @@ function rLightAlt(p){if(readiness!=="Устал"||!p||!currentBody||/лёгк/i
   return ds.find(d=>d.name!==p.name&&/лёгк/i.test(d.name))||null;}
 /* память результатов (логика Штурм 30: previousExerciseResult) */
 /* упражнения с двойной прогрессией, где часть рабочих подходов не отмечена */
+/* вопрос имеет смысл, только если план не выполнен и от ответа зависит вес:
+   лишняя неотмеченная строка («+ подход», старая лесенка из 10 ступеней) не в счёт, а лесенки лёгкого дня «Тёмной Скорби» идут без прибавок */
+function unkLad(au,n){try{return !!(au&&au.id==="opwave"&&/ · LIGHT$/.test(n)&&OW_LT.some(x=>String(n).startsWith(x[0]+" · ")));}catch(e){return false;}}
+function unkOf(h){return h&&Array.isArray(h.unk)?h.unk.filter(n=>!unkLad(h.au,n)):[];}
 function genUnk(prog){try{if(!prog||prog.preset||prog.g2||current.brk)return {};const L=[];
   prog.ex.forEach((e,i)=>{if(prog.wPlan||Array.isArray(e[4])||!(e[3]!==0)||!prRange(e))return;const ws=(current.sets[i]||[]).filter(x=>!x.warm);
-    if(ws.some(x=>x.done)&&ws.some(x=>!x.done))L.push(e[0]);});return L.length?{unk:L}:{};}catch(e){return {};}}
-function genAsk(){const all=safe.get()||[];let idx=-1;for(let i=all.length-1;i>=0;i--)if(all[i]&&all[i].unk&&all[i].unk.length){idx=i;break;}if(idx<0)return;
-  const h=all[idx],box=el("gvtMbox");
+    const nd=ws.filter(x=>x.done).length,need=Math.min(+e[1]||ws.length,rScaleSets(+e[1]||ws.length,e));
+    if(nd&&nd<ws.length&&nd<need&&!unkLad(prog.au,e[0]))L.push(e[0]);});return L.length?{unk:L}:{};}catch(e){return {};}}
+function genAsk(){const all=safe.get()||[];let idx=-1;for(let i=all.length-1;i>=0;i--)if(unkOf(all[i]).length){idx=i;break;}if(idx<0)return;
+  const h=all[idx],ask=unkOf(h),box=el("gvtMbox");
   box.innerHTML=`<h3>Не все подходы отмечены</h3><p>«${h.name}» · ${fmtDate(h.date)}. От этого зависит прибавка в следующий раз. «Не смог» — вес останется тем же, «не делал» — прибавка посчитается по отмеченным подходам.</p>`+
-    h.unk.map((n,k)=>`<div class="card" style="padding:12px"><b>${n}</b><p class="gvt-note">Отмечено: ${(h.log[n]||[]).map(x=>x.done?x.r+(x.w?" × "+fmtW(x.w):""):"–").join(" / ")}</p>
+    ask.map((n,k)=>`<div class="card" style="padding:12px"><b>${n}</b><p class="gvt-note">Отмечено: ${(h.log[n]||[]).map(x=>x.done?x.r+(x.w?" × "+fmtW(x.w):""):"–").join(" / ")}</p>
       <div class="row2"><button class="btn btn-alt" type="button" data-k="${k}" data-o="fail">Не смог</button><button class="btn btn-alt" type="button" data-k="${k}" data-o="skip">Не делал</button></div></div>`).join("")+
     `<button class="tm-mini" type="button" id="guX">Позже</button>`;
   el("gvtModal").hidden=false;el("guX").onclick=()=>{el("gvtModal").hidden=true;try{renderToday();}catch(e){}};
-  box.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const A=safe.get(),x=A[idx];if(!x||!x.unk)return;const n=x.unk[+b.dataset.k];
+  box.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const A=safe.get(),x=A[idx];if(!x||!x.unk)return;const n=ask[+b.dataset.k];
     x.unk=x.unk.filter(y=>y!==n);if(!x.unk.length)delete x.unk;const f=b.dataset.o==="skip"?"skipEx":"failEx";x[f]=Object.assign({},x[f]||{},{[n]:true});safe.set(A);
-    toast(b.dataset.o==="skip"?n+": прибавка по отмеченным подходам":n+": вес тот же");if(x.unk)genAsk();else{el("gvtModal").hidden=true;try{renderToday();}catch(e){}}});}
+    toast(b.dataset.o==="skip"?n+": прибавка по отмеченным подходам":n+": вес тот же");if(unkOf(x).length)genAsk();else{el("gvtModal").hidden=true;try{renderToday();}catch(e){}}});}
 function lastResult(name){
   const all=safe.get();
   for(let i=all.length-1;i>=0;i--){const h=all[i];if(prSkipRec(h))continue; // GVT и лёгкая неделя — не образец для обычных программ
     if(h.log&&h.log[name]){const done=h.log[name].filter(s=>s.done&&s.r>0);
-      if(done.length)return {date:h.date,au:h.au&&h.au.id,sets:done.map(s=>s.fx?{r:s.r,w:s.w,fx:s.fx}:{r:s.r,w:s.w}),rir:(done[done.length-1].rir!=null&&done[done.length-1].rir!=="")?String(done[done.length-1].rir):null,skip:!!(h.skipEx&&h.skipEx[name]),unk:!!(h.unk&&h.unk.includes(name))};}}
+      if(done.length)return {date:h.date,au:h.au&&h.au.id,sets:done.map(s=>s.fx?{r:s.r,w:s.w,fx:s.fx}:{r:s.r,w:s.w}),rir:(done[done.length-1].rir!=null&&done[done.length-1].rir!=="")?String(done[done.length-1].rir):null,skip:!!(h.skipEx&&h.skipEx[name]),unk:unkOf(h).includes(name)};}}
   return null;
 }
 /* ---------- обзор дня ---------- */
@@ -9956,7 +9961,7 @@ function calOpen(due){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.clau
     if(c&&h){c.insertAdjacentHTML("afterbegin",`<div class="pk-box">${h}</div>`);const bx=c.querySelector(".pk-box");bx.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>parkResume(+b.dataset.pk));
       bx.querySelectorAll("[data-pkx]").forEach(b=>b.onclick=()=>{if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();toast("Нажми ✕ ещё раз — отложенная тренировка удалится, отметки не сохранятся");return;}
         const L=parkList(),w=L[+b.dataset.pkx];if(w)parkDelAdd([w.key+"|"+w.startedAt]);L.splice(+b.dataset.pkx,1);parkSet(L);renderToday();});}}catch(e){}
-  try{const c=el("dashToday"),A=safe.get()||[],u=[...A].reverse().find(x=>x&&x.unk&&x.unk.length);if(c&&u&&!c.querySelector(".gu-row"))
+  try{const c=el("dashToday"),A=safe.get()||[],u=[...A].reverse().find(x=>unkOf(x).length);if(c&&u&&!c.querySelector(".gu-row"))
       {c.insertAdjacentHTML("afterbegin",`<div class="gvt-pend gu-row" style="margin-bottom:10px"><span>Не все подходы отмечены: «${u.name}»</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="guGo">Ответить</button></div>`);el("guGo").onclick=genAsk;}}catch(e){}
   try{const c=el("dashToday");if(c&&!el("tdCal")){
   {const ha=el("homeActs");if(ha)ha.insertAdjacentHTML("beforeend",`<button type="button" class="hm-btn bell" id="tdCal" aria-label="Напоминания в календарь" title="Напоминания в календарь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></button>`);else c.insertAdjacentHTML("beforeend",`<button type="button" class="td-cal" id="tdCal">🔔 Напоминания в календарь</button>`);}el("tdCal").onclick=()=>calOpen();}}catch(e){}
