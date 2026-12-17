@@ -185,7 +185,9 @@
   #scr-bodyprog .hd.ow-hd{position:relative}
   .ow-emblem{position:absolute;right:66px;bottom:6px;width:116px;height:auto;pointer-events:none}
   @media(max-width:380px){.ow-emblem{right:62px;width:100px}}
-  .hd.ow-hd h1{font-size:19px;line-height:1.15;max-width:176px}
+  .hd.ow-hd h1{font-size:19px;line-height:1.15;max-width:200px;text-wrap:wrap}
+  .ow-hd h1 .ln{display:block;white-space:nowrap}  /* название — строго по строкам: «Тёмная Скорбь» не рвётся */
+  @media(max-width:380px){.hd.ow-hd h1{font-size:17px}}
   .disc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
   .disc .go{color:var(--gold-ink);font-size:24px;flex:none}
   .disc-sub{font-family:var(--body);font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
@@ -2015,7 +2017,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 20:22</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 17.12.2026, 20:40</p>
     </div>
   </section>
 
@@ -7047,7 +7049,7 @@ el("swFinish").addEventListener("click",()=>{const d=SWS.cur;if(!d)return;
 function acAmbient(){try{if(navigator.audioSession&&navigator.audioSession.type!=="ambient")navigator.audioSession.type="ambient";}catch(e){}}
 acAmbient();
 let AC=null,AC_STALE=false;
-function ac(){acAmbient();try{if(AC&&AC.state==="closed")AC=null;if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+function ac(){acAmbient();try{if(AC&&AC.state==="closed")AC=null;if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();acWatch(AC);}
   if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}}catch(e){}return AC;}
 /* запасной звук (обычный аудио-элемент): если iPhone после сворачивания «заморозил» Web Audio и касания ещё не было */
 let AC_FB=null;
@@ -7056,22 +7058,46 @@ function acFallback(){if(AC_FB)return AC_FB;try{const sr=22050,seg=[[1046,.2],[0
   dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,n*2,true);
   let k=0;seg.forEach(([f,d])=>{const m=Math.round(sr*d);for(let i=0;i<m&&k<n;i++,k++){const env=Math.min(1,i/200,(m-i)/400);dv.setInt16(44+k*2,f?Math.round(Math.sin(2*Math.PI*f*i/sr)*12000*env):0,true);}});
   AC_FB=new Audio(URL.createObjectURL(new Blob([buf],{type:"audio/wav"})));AC_FB.preload="auto";}catch(e){AC_FB=null;}return AC_FB;}
+/* Ошибка iPhone в режиме «поверх музыки» (ambient): после сворачивания система отключает звук страницы, а браузер считает, что он включён, —
+   Web Audio «работает», но молчит. Лечится так: режим auto → остановить/закрыть старый Web Audio → снова ambient → запустить заново.
+   1) через 1 с после возврата (раньше iPhone не даёт) — прежний Web Audio, касание не нужно;
+   2) при первом касании — полностью новый Web Audio. Сигналы, пришедшие до готовности звука, ждут и звучат сразу после. */
+let AC_WAKE=null,AC_Q=[],AC_T=null;
+function acAuto(){try{if(navigator.audioSession)navigator.audioSession.type="auto";}catch(e){}}
+function acWatch(c){try{c.addEventListener("statechange",()=>{if(c===AC&&c.state==="interrupted"&&!document.hidden)acWakeLater();});}catch(e){}}
+function acRun(c){return !!c&&c.state==="running";}
+function acFlush(){const q=AC_Q;AC_Q=[];if(!q.length)return;const now=Date.now(),L=q.filter(x=>now-x.at<4000);if(!L.length)return;
+  const z=L[0].at;L.forEach(x=>{if(x.at===z)beep(...x.a);else setTimeout(()=>beep(...x.a),x.at-z);});}
+function acWakeEnd(){if(AC_WAKE){clearTimeout(AC_WAKE);AC_WAKE=null;}acFlush();}
+function acWakeLater(){if(!AC)return;AC_STALE=true;clearTimeout(AC_WAKE);AC_WAKE=setTimeout(acSoft,1000);}
+function acSoft(){const c=AC;if(document.hidden||!c){AC_WAKE=null;return;}
+  const fin=()=>{if(c===AC&&AC_STALE)acWakeEnd();};
+  AC_WAKE=setTimeout(fin,900); /* звук так и не запустился — сигнал уйдёт запасным способом */
+  acAuto();let p;try{p=c.suspend();}catch(e){}
+  Promise.resolve(p).catch(()=>{}).then(()=>new Promise(k=>setTimeout(k,60))).then(()=>{if(c!==AC||document.hidden)return;acAmbient();const q=c.resume();return Promise.resolve(q).then(()=>{if(acRun(c))fin();});}).catch(()=>{});}
+/* новый Web Audio — только внутри касания */
+function acHard(){const o=AC;acAuto();if(o)try{const q=o.close();if(q&&q.catch)q.catch(()=>{});}catch(e){}AC=null;AC_T=null;acAmbient();AC_STALE=false;const c=ac();
+  if(c){try{const q=c.resume();if(q&&q.catch)q.catch(()=>{});}catch(e){}const go=()=>{if(c===AC&&acRun(c))acWakeEnd();};try{c.addEventListener("statechange",go);}catch(e){}go();}
+  if(AC_WAKE){clearTimeout(AC_WAKE);AC_WAKE=acRun(c)?null:setTimeout(acWakeEnd,900);if(!AC_WAKE)acFlush();}}
 /* iPhone: звук разрешается только из нажатия — «разблокируем» его при каждом касании (тихий сигнал), иначе таймер в конце молчит */
 function acUnlock(){try{
-  /* после возврата из фона iOS может оставить старый Web Audio «прерванным» навсегда — создаём новый прямо в касании */
-  if(AC&&AC_STALE&&AC.state!=="running"){try{AC.close();}catch(e){}AC=null;}AC_STALE=false;
+  /* «работает», но время внутри стоит — тоже замер */
+  if(acRun(AC)){const n=Date.now(),t=AC.currentTime;if(AC_T&&n-AC_T[0]>1000&&t-AC_T[1]<.05)AC_STALE=true;if(!AC_T||n-AC_T[0]>1000)AC_T=[n,t];}else AC_T=null;
+  if(AC&&AC_STALE)acHard();
   acAmbient();
   /* запасной аудио-элемент «прогреваем» только там, где он не перебьёт внешнюю музыку */
   const fb=navigator.audioSession?acFallback():null;if(fb&&!fb.dataset.ok){fb.muted=true;const p=fb.play();if(p&&p.then)p.then(()=>{fb.pause();fb.currentTime=0;fb.muted=false;fb.dataset.ok="1";}).catch(()=>{fb.muted=false;});}
   const c=ac();if(!c)return;const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);}catch(e){}}
-["touchend","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,acUnlock,{passive:true,capture:true}));
+["touchend","pointerdown","click","keydown"].forEach(ev=>document.addEventListener(ev,acUnlock,{passive:true,capture:true}));
 document.addEventListener("visibilitychange",()=>{if(!AC)return;
   /* свернули — отпускаем звук, чтобы не мешать музыке */
-  if(document.hidden){try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}return;}try{if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{});}}catch(e){}
-  setTimeout(()=>{if(AC&&AC.state!=="running")AC_STALE=true;},500);});
-addEventListener("pageshow",()=>{if(AC&&AC.state!=="running")AC_STALE=true;});
+  if(document.hidden){AC_STALE=true;clearTimeout(AC_WAKE);AC_WAKE=null;try{const r=AC.suspend();if(r&&r.catch)r.catch(()=>{});}catch(e){}return;}
+  acWakeLater();});
+addEventListener("pageshow",()=>{if(AC&&!acRun(AC))acWakeLater();});
 let AC_FB_AT=0;
-function beep(freq,dur,vol,type){const c=ac();
+function beep(freq,dur,vol,type){
+  if(AC_WAKE){AC_Q.push({a:[freq,dur,vol,type],at:Date.now()});return;}
+  const c=ac();
   if(!c||c.state!=="running"){/* Web Audio молчит — короткий сигнал обычным аудио (не чаще раза в 1,2 с) */
     try{acAmbient();const fb=navigator.audioSession?acFallback():null;if(fb&&Date.now()-AC_FB_AT>1200){AC_FB_AT=Date.now();fb.currentTime=0;const p=fb.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}return;}
   const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
@@ -11178,7 +11204,8 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
     pb.querySelector(".au-start").onclick=()=>go(had);if(pb.querySelector(".au-cont"))pb.querySelector(".au-cont").onclick=()=>go(0);}
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>{const nx=auPlanNext(p);if(nx&&nx.k!==pos){owRender(p);toast("Список обновился — теперь на очереди «"+OW_DAYS[nx.k%12].name+"»");return;}auPlanStart(p,nx);};pb.appendChild(mpEndBtn("au:"+p.id));}
-  {const hd=document.querySelector("#scr-bodyprog .hd");if(hd&&!el("owEmblem")){const im=document.createElement("img");im.id="owEmblem";im.className="ow-emblem";im.src="media/ow-emblem.webp?v=1";im.alt="";im.width=420;im.height=347;im.decoding="async";hd.insertBefore(im,hd.querySelector(".back-btn"));hd.classList.add("ow-hd");}}
+  {const hd=document.querySelector("#scr-bodyprog .hd");if(hd&&!el("owEmblem")){const im=document.createElement("img");im.id="owEmblem";im.className="ow-emblem";im.src="media/ow-emblem.webp?v=1";im.alt="";im.width=420;im.height=347;im.decoding="async";hd.insertBefore(im,hd.querySelector(".back-btn"));hd.classList.add("ow-hd");}
+    const m=/^(\S+) («[^»]+»)( · )(.+)$/.exec(OW_PROG.name),h1=el("bodyName");if(m&&h1)h1.innerHTML=`<span class="ln">${m[1]} </span><span class="ln">${m[2]}</span><span hidden>${m[3]}</span><span class="ln">${m[4]}</span>`;}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
   plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);

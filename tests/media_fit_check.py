@@ -29,5 +29,11 @@ async def m():
       f=await pg.evaluate(FIT);ok(f'{w}×{h}: пара GVT целиком',len(f)>=2 and all(x['ok'] for x in f),f)
       if O:await pg.screenshot(path=f'{O}/fit_g2_{w}.png')
       await c.close()
+    # шапка «Тёмной Скорби»: название в строку, не рвётся и не заходит на топор
+    for w in (360,375,395,430):
+      c=await b.new_context(viewport={'width':w,'height':800});pg=await c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));await pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html');await pg.wait_for_timeout(300)
+      r=await pg.evaluate("""()=>{el('login').style.display='none';show('body');authOpen(OW_PROG);const L=[...document.querySelectorAll('#bodyName .ln')].map(x=>{const g=document.createRange();g.selectNodeContents(x);const b=g.getBoundingClientRect();return [x.textContent.trim(),Math.round(b.height),Math.round(b.right)]});return {L:L,axe:Math.round(el('owEmblem').getBoundingClientRect().left),t:el('bodyName').textContent===OW_PROG.name}}""")
+      ok(f'{w}: «Тёмная Скорбь» одной строкой, топор не задет',len(r['L'])==3 and r['L'][1][0]=='«Тёмная Скорбь»' and all(l[1]<30 for l in r['L']) and r['L'][1][2]<=r['axe']+6 and r['t'],r)
+      await pg.evaluate("authOpen(auAll().find(p=>p.id!=='opwave'&&p.plan))");ok(f'{w}: у других программ обычная шапка',await pg.evaluate("!document.querySelector('#bodyName .ln')&&!el('owEmblem')"));await c.close()
     ok('без ошибок JS',not errs,errs[:3]);await b.close()
 asyncio.run(m());srv.shutdown();print(f'{sum(R)}/{len(R)}');sys.exit(0 if all(R) else 1)

@@ -17,10 +17,10 @@ async def m():
     await E("beep(1046,0.2,0.35)");ok('обычный сигнал — через Web Audio',await E("__osc===1&&__fb===0"))
     await E("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))");await pg.wait_for_timeout(300)
     ok('свернули — звук приложения отпущен',await E("AC.state==='suspended'"),await E("AC.state"))
-    await E("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))");await pg.wait_for_timeout(700)
-    ok('вернулись — звук снова работает',await E("AC.state==='running'&&!AC_STALE"),await E("AC.state"))
+    await E("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))");await pg.wait_for_timeout(1600)
+    ok('вернулись — звук снова работает без касания',await E("AC.state==='running'&&!AC_WAKE"),await E("AC.state"))
     # «свернули»: iOS замораживает Web Audio
-    await E("AC.suspend()");await pg.wait_for_timeout(100);await E("AC.resume=()=>Promise.reject(new Error('interrupted'));document.dispatchEvent(new Event('visibilitychange'))");await pg.wait_for_timeout(700)
+    await E("AC.suspend()");await pg.wait_for_timeout(100);await E("AC.resume=()=>Promise.reject(new Error('interrupted'));document.dispatchEvent(new Event('visibilitychange'))");await pg.wait_for_timeout(2300)
     ok('после возврата Web Audio помечен «замороженным»',await E("AC_STALE===true&&AC.state!=='running'"))
     await E("restEnd=Date.now()-1;restTick()") if await E("typeof restTick==='function'&&typeof restEnd!=='undefined'") else await E("beep(1046,0.2,0.35)")
     await pg.wait_for_timeout(200)
