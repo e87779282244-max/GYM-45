@@ -43,7 +43,7 @@ async def m():
     ok('проигрыватель: анимация, таймер 1:00',await pg.evaluate("!el('coolPlay').hidden&&el('clTime').textContent==='1:00'&&/\\d{4}\\.mp4/.test(el('clVid').src)"))
     if O:await pg.screenshot(path=O+'/cool_play.png')
     n=await pg.evaluate("CL.L.length")
-    for i in range(n-1):await pg.evaluate("el('clNext').click()")
+    for i in range(2*(n-1)):await pg.evaluate("el('clNext').click()")  # каждое «Следующее» — сначала пауза-переход
     ok('«Следующее» → последнее упражнение «Завершить»',await pg.evaluate(f"CL.i==={n-1}&&el('clNext').textContent==='Завершить'"))
     await pg.evaluate("el('clNext').click()");await pg.wait_for_timeout(100)
     ok('после заминки проигрыватель закрыт, история не изменилась',await pg.evaluate(f"el('coolPlay').hidden&&!CL&&safe.get().length==={h0}+1"))

@@ -12,7 +12,7 @@ async def m():
     async def reload():
       await pg.reload();await pg.wait_for_timeout(900);await E("el('login').style.display='none'")
     await pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html');await reload()
-    await E("coolStart(['0613','1512','1377']);el('clNext').click();CL.t=42");await pg.wait_for_timeout(1300)
+    await E("coolStart(['0613','1512','1377']);el('clNext').click();el('clNext').click();CL.t=42");await pg.wait_for_timeout(1300)
     t=await E("CL.t");await reload()
     ok('после перезапуска заминка на том же упражнении',await E("!el('coolPlay').hidden&&CL&&CL.i===1&&el('clStep').textContent==='Заминка · 2 из 3'"))
     ok('время сохранено, на паузе',await E(f"CL.t==={t}&&!CL.run&&el('clPause').textContent==='Продолжить'"),t)

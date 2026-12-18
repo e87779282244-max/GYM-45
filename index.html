@@ -1012,7 +1012,7 @@
   .cool-play{position:fixed;inset:0;z-index:75;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:8px;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));overflow:auto;text-align:center}
   .cool-play[hidden]{display:none}.cool-play h2{margin:0;font-family:var(--dsp)}
   .cool-play video{width:100%;max-width:420px;aspect-ratio:16/10;background:#fff;border-radius:14px;object-fit:contain}
-  .cl-time{font-family:var(--dsp);font-size:56px;font-variant-numeric:tabular-nums;line-height:1}.cl-side{margin:0;color:var(--good);font-weight:600;min-height:1.2em}
+  .cl-time{font-family:var(--dsp);font-size:56px;font-variant-numeric:tabular-nums;line-height:1}.cl-gap .cl-time{color:var(--good)}.cl-gap .eyebrow{color:var(--good)}.cl-side{margin:0;color:var(--good);font-weight:600;min-height:1.2em}
   .cl-hint{margin:0;max-width:420px;color:var(--muted)}.cl-btns{display:flex;gap:10px;width:100%;max-width:420px}.cl-btns .btn{flex:1}
   .cool-play .pcred{font-size:11px;color:var(--muted);margin-top:auto}
   .day-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--fg);
@@ -2017,7 +2017,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 18.12.2026, 17:26</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 18.12.2026, 20:59</p>
     </div>
   </section>
 
@@ -9508,7 +9508,9 @@ function coolPick(p,counts){const sc={};
   const day=Math.floor(Date.parse(localDate()+"T00:00Z")/864e5),used=new Set(),out=[];
   gs.forEach(g=>{const o=CL_G[g];for(let k=0;k<o.length;k++){const id=o[(day+k)%o.length];if(!used.has(id)){used.add(id);out.push(id);return;}}});
   return out;}
-function coolMin(L){return L.length;}
+/* пауза-переход между упражнениями заминки, с: успеть подойти к телефону и посмотреть следующее (0 — без паузы) */
+const CL_GAP=15,CL_LEN=60;
+function coolMin(L){return Math.round((L.length*CL_LEN+Math.max(0,L.length-1)*CL_GAP)/60);}
 /* обзор дня: раздел «Заминка» в конце */
 function coolDay(){const old=el("dayCool");if(old)old.remove();if(!dayView||!coolFor(dayView.p))return;
   const L=coolPick(dayView.p);if(!L.length)return;const w=document.createElement("div");w.id="dayCool";w.className="day-cool";
@@ -9532,22 +9534,36 @@ function coolOffer(L,title){const m=el("coolModal");m.innerHTML=`<div class="car
 let CL=null;
 /* заминка переживает выгрузку приложения: место запоминается (ключ временный, в копии и облако не идёт) */
 const CL_K="g45_cool",CL_TTL=3*3600e3;
-function coolSave(){try{if(CL)localStorage.setItem(CL_K,JSON.stringify({L:CL.L,i:CL.i,t:CL.t,at:Date.now()}));}catch(e){}}
+function coolSave(){try{if(CL)localStorage.setItem(CL_K,JSON.stringify({L:CL.L,i:CL.i,t:CL.t,g:CL.g?1:0,at:Date.now()}));}catch(e){}}
 function coolRestore(){try{if(CL)return;const x=JSON.parse(localStorage.getItem(CL_K)||"null");if(!x)return;
   if(!(Date.now()-x.at<CL_TTL)||!Array.isArray(x.L)||!x.L.every(id=>CL_X[id])||!CL_X[x.L[x.i]]){localStorage.removeItem(CL_K);return;}
-  coolStart(x.L);CL.i=x.i;coolShow();CL.t=x.t>0?x.t:60;CL.run=false;coolTime();
-  if(CL_X[CL.L[CL.i]][2]&&CL.t<=30)el("clSide").textContent="Смени сторону";coolSave();}catch(e){console.error(e);}}
-function coolStart(L){CL={L:L,i:0,t:60,run:true,tm:null};el("coolPlay").hidden=false;coolShow();
-  CL.tm=setInterval(()=>{if(!CL||!CL.run)return;CL.t--;const X=CL_X[CL.L[CL.i]];
-    if(X[2]&&CL.t===30){try{beep(880,0.15,0.3);}catch(e){}el("clSide").textContent="Смени сторону";}
-    if(CL.t<=0){try{beep(1046,0.2,0.35);}catch(e){}coolNext();return;}coolTime();coolSave();},1000);}
+  coolStart(x.L);CL.i=x.i;CL.g=x.g&&CL_GAP>0?1:0;coolShow();CL.t=x.t>0?x.t:(CL.g?CL_GAP:CL_LEN);CL.run=false;coolTime();
+  if(!CL.g&&CL.t<=CL_LEN/2)el("clSide").textContent=CL_X[CL.L[CL.i]][2]?"Смени сторону":"Половина";coolSave();}catch(e){console.error(e);}}
+/* сигналы: середина упражнения — сигнал (и смена стороны), за 5 с до конца — 5 коротких «5-4-3-2-1», конец — длинный;
+   в паузе-переходе — 3-2-1 и сигнал «старт» */
+function clBeep(f,d,v){try{beep(f,d,v);}catch(e){}}
+function coolStart(L){if(CL&&CL.tm)clearInterval(CL.tm);CL={L:L,i:0,t:CL_LEN,g:0,run:true,tm:null};el("coolPlay").hidden=false;coolShow();
+  CL.tm=setInterval(coolTick,1000);}
+function coolTick(){if(!CL||!CL.run)return;CL.t--;
+  if(CL.g){if(CL.t>0&&CL.t<=3)clBeep(880,0.1,0.3);
+    if(CL.t<=0){clBeep(1320,0.45,0.4);CL.g=0;CL.t=CL_LEN;coolShow();return;}coolTime();coolSave();return;}
+  const X=CL_X[CL.L[CL.i]];
+  if(CL.t===CL_LEN/2){clBeep(880,0.3,0.34);el("clSide").textContent=X[2]?"Смени сторону":"Половина";}
+  if(CL.t>0&&CL.t<=5)clBeep(988,0.12,0.34);
+  if(CL.t<=0){clBeep(1046,0.5,0.38);coolNext();return;}coolTime();coolSave();}
 function coolTime(){const t=Math.max(0,CL.t);el("clTime").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");el("clPause").textContent=CL.run?"Пауза":"Продолжить";}
-function coolShow(){const id=CL.L[CL.i],X=CL_X[id],v=el("clVid");
-  el("clStep").textContent="Заминка · "+(CL.i+1)+" из "+CL.L.length;el("clName").textContent=X[0];el("clHint").textContent=X[1];
-  el("clSide").textContent=X[2]?"Первая сторона · 30 с":"";v.poster="media/"+id+".jpg";v.src="media/"+id+".mp4?v=1";try{v.play().catch(()=>{});}catch(e){}
-  el("clNext").textContent=CL.i<CL.L.length-1?"Следующее ›":"Завершить";coolTime();coolSave();}
-function coolNext(){if(!CL)return;if(CL.i>=CL.L.length-1){coolStop();toast("Заминка выполнена");return;}CL.i++;CL.t=60;coolShow();}
-function coolStop(){if(CL&&CL.tm)clearInterval(CL.tm);CL=null;try{localStorage.removeItem(CL_K);}catch(e){}const v=el("clVid");try{v.pause();}catch(e){}v.removeAttribute("src");el("coolPlay").hidden=true;}
+function coolShow(){const id=CL.L[CL.i],X=CL_X[id],v=el("clVid"),n=CL.L.length,g=!!CL.g;
+  el("coolPlay").classList.toggle("cl-gap",g);
+  el("clStep").textContent=(g?"Переход · дальше ":"Заминка · ")+(CL.i+1)+" из "+n;el("clName").textContent=X[0];el("clHint").textContent=X[1];
+  el("clSide").textContent=g?"Подойди и приготовься":(X[2]?"Первая сторона · 30 с":"");
+  const src="media/"+id+".mp4?v=1";if(v.getAttribute("src")!==src){v.poster="media/"+id+".jpg";v.src=src;}try{v.play().catch(()=>{});}catch(e){}
+  el("clNext").textContent=g?"Начать сейчас ›":(CL.i<n-1?"Следующее ›":"Завершить");coolTime();coolSave();}
+/* конец упражнения или «Следующее» → пауза-переход со следующим упражнением; в паузе «Начать сейчас» — сразу к упражнению */
+function coolNext(){if(!CL)return;
+  if(CL.g){CL.g=0;CL.t=CL_LEN;coolShow();return;}
+  if(CL.i>=CL.L.length-1){coolStop();toast("Заминка выполнена");return;}
+  CL.i++;if(CL_GAP>0){CL.g=1;CL.t=CL_GAP;}else CL.t=CL_LEN;coolShow();}
+function coolStop(){if(CL&&CL.tm)clearInterval(CL.tm);CL=null;try{localStorage.removeItem(CL_K);}catch(e){}const v=el("clVid");try{v.pause();}catch(e){}v.removeAttribute("src");el("coolPlay").classList.remove("cl-gap");el("coolPlay").hidden=true;}
 el("clNext").onclick=()=>coolNext();
 el("clPause").onclick=()=>{if(CL){CL.run=!CL.run;coolTime();coolSave();}};
 el("clSkip").onclick=()=>coolStop();
