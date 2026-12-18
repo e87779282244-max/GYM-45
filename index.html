@@ -2017,7 +2017,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 18.12.2026, 17:30</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 18.12.2026, 17:45</p>
     </div>
   </section>
 
@@ -4957,7 +4957,7 @@ function wsubKey(p){return p&&p.au&&p.au.id?"au:"+p.au.id:String((p&&p.name)||""
 function wsubBase(n){return String(n||"").split(" · ")[0].trim();}
 function wsubRep(n){const t=wsubBase(n).toLowerCase();
   const r=WSUB_RE.find(([re])=>re.test(t));return r?r[1]:null;}
-function wsubAlts(n){if(/^Приседания со штангой · (LIGHT|MEDIUM|HEAVY)$/.test(n))return [{n:"Выпады со штангой",eq:"штанга",m:""},...wsubAltsBase(n)];return wsubAltsBase(n);}
+function wsubAlts(n){if(/^Приседания со штангой · (LIGHT|MEDIUM|HEAVY)$/.test(n))return [{n:"Выпады со штангой",eq:"штанга",m:""},...wsubAltsBase(n).filter(a=>!/жим ногами|гакк/i.test(a.n))];/* «Тёмная Скорбь»: жим ногами и гакк ему не подходят (спина) */return wsubAltsBase(n);}
 function wsubAltsBase(n){let rep=wsubRep(n);if(rep==="pull"&&/блок/i.test(n))rep="latPd";if(!rep)return [];const base=wsubBase(n).toLowerCase();
   const L=[rep,...g2Alts(rep)].filter(k=>G2X[k]&&G2X[k].n.toLowerCase()!==base);
   return L.slice(0,6).map(k=>({n:G2X[k].n,eq:g2Eq(k),m:G2X[k].m}));}
@@ -11174,6 +11174,8 @@ H.splice(H.length-1,0,X("Гиперэкстензия · HEAVY",3,10,0,"RIR 1–
 [[0,"LIGHT",15,"RIR 2–3. Наклон скамьи 30–45°, вниз до линии груди. Вес не поднимай ценой техники.",90],[8,"HEAVY",8,"RIR 1–2: 8 повторов, без отказа. Наклон скамьи 30–45°. Вес не поднимай ценой техники.",180]].forEach(([d,k,r,t,rest])=>{const E=OW_DAYS[d].ex;E.splice(E.findIndex(e=>/^Жим гантелей лёжа/.test(e[0]))+1,0,X("Жим гантелей на наклонной скамье · "+k,3,r,18,t,rest));});
 /* тяжёлая спина: тяга гантели одной рукой 3×8 (перед прессом); замены те же, что и в среднем дне */
 {const E=OW_DAYS[10].ex;E.splice(E.length-1,0,X("Тяга гантели одной рукой · HEAVY",3,8,26,"RIR 1–2: 8 повторов на каждую руку, без отказа. Вес не поднимай ценой техники.",180));}
+/* спина во всех режимах: махи в стороны 2 подхода перед прессом; своё имя, чтобы история не смешивалась с днём рук */
+[[2,"LIGHT",15,"RIR 2–3",90],[6,"MEDIUM",12,"RIR 1–2",120],[10,"HEAVY",12,"RIR 1–2: 10–12 повторов",180]].forEach(([d,k,r,t,rest])=>{const E=OW_DAYS[d].ex;E.splice(E.length-1,0,X("Разведение гантелей в стороны стоя · "+k,2,r,6,t+". Лёгкий вес, без раскачки, локти чуть согнуты, до уровня плеч.",rest));});
 /* средние плечи: махи в стороны 4×12 */
 {const x=OW_DAYS[7].ex.find(e=>/^Махи гантелями в стороны/.test(e[0]));x[1]=4;x[2]=12;}
 /* средние подтягивания — лесенка вверх и вниз; своя прогрессия: прошёл всю — +2,5 кг */
