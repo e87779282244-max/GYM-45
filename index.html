@@ -2017,7 +2017,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 18.12.2026, 20:59</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 19.12.2026, 09:19</p>
     </div>
   </section>
 
@@ -4957,7 +4957,7 @@ function wsubKey(p){return p&&p.au&&p.au.id?"au:"+p.au.id:String((p&&p.name)||""
 function wsubBase(n){return String(n||"").split(" · ")[0].trim();}
 function wsubRep(n){const t=wsubBase(n).toLowerCase();
   const r=WSUB_RE.find(([re])=>re.test(t));return r?r[1]:null;}
-function wsubAlts(n){if(/^Приседания со штангой · (LIGHT|MEDIUM|HEAVY)$/.test(n))return [{n:"Выпады со штангой",eq:"штанга",m:""},...wsubAltsBase(n).filter(a=>!/жим ногами|гакк/i.test(a.n))];/* «Тёмная Скорбь»: жим ногами и гакк ему не подходят (спина) */return wsubAltsBase(n);}
+function wsubAlts(n){if(/^Приседания со штангой · (LIGHT|MEDIUM|HEAVY)$/.test(n))return [{n:"Выпады со штангой",eq:"штанга",m:""},...wsubAltsBase(n)];return wsubAltsBase(n);}
 function wsubAltsBase(n){let rep=wsubRep(n);if(rep==="pull"&&/блок/i.test(n))rep="latPd";if(!rep)return [];const base=wsubBase(n).toLowerCase();
   const L=[rep,...g2Alts(rep)].filter(k=>G2X[k]&&G2X[k].n.toLowerCase()!==base);
   return L.slice(0,6).map(k=>({n:G2X[k].n,eq:g2Eq(k),m:G2X[k].m}));}
