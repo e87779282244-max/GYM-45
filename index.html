@@ -2017,7 +2017,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 19.12.2026, 09:19</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 20.12.2026, 15:40</p>
     </div>
   </section>
 
@@ -11201,7 +11201,7 @@ const OW_PYR=[2,4,6,8,10,8,6,4,2],OW_PYR_TX="Лесенка 2-4-6-8-10-8-6-4-2 �
 const OW_LT=[["Подтягивания",2,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Тяжело — «⇄ Заменить» на гравитрон или резину."],
   ["Отжимания на брусьях",0,OW_PYR,OW_PYR_TX,"2→10→2","Лесенка вверх и вниз своим весом, отдых 90 с. Веса не добавляются. Не до отказа; тяжело — «⇄ Заменить» на тренажёр для брусьев."]];
 OW_LT.forEach(([n,d,R,tx,,note])=>{const x=OW_DAYS[d].ex[0];x[1]=R.length;x[5]=note;x[7]=tx;});
-const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Shadowmourne «Тёмная Скорбь» · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
+const OW_PROG={id:"opwave",plan:1,cyc:1,pw:4,lvl:3,sec:"body",eb:"Бодибилдинг · волновая программа",name:"Тёмная Скорбь · 15 / 10 / 6",enName:"Shadowmourne · 15 / 10 / 6",meta:"4 дня · LIGHT → MEDIUM → HEAVY",
   desc:"Циклическая программа волнообразной периодизации. Три режима интенсивности, четыре тренировочных дня и непрерывная прогрессия рабочих весов.",
   recov:{LIGHT:1,MEDIUM:2,HEAVY:3},weeks:[{name:"Цикл · 12 тренировок",days:OW_DAYS}]};
 OW_PROG.days=OW_DAYS;OW_PROG.icon="media/ow-icon.webp?v=1";
@@ -11226,7 +11226,7 @@ function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!
   else{const dt=auPlanDate(p);pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
     pb.querySelector(".au-go").textContent=D.name+" ›";pb.querySelector(".au-go").onclick=()=>{const nx=auPlanNext(p);if(nx&&nx.k!==pos){owRender(p);toast("Список обновился — теперь на очереди «"+OW_DAYS[nx.k%12].name+"»");return;}auPlanStart(p,nx);};pb.appendChild(mpEndBtn("au:"+p.id));}
   {const hd=document.querySelector("#scr-bodyprog .hd");if(hd&&!el("owEmblem")){const im=document.createElement("img");im.id="owEmblem";im.className="ow-emblem";im.src="media/ow-emblem.webp?v=1";im.alt="";im.width=420;im.height=347;im.decoding="async";hd.insertBefore(im,hd.querySelector(".back-btn"));hd.classList.add("ow-hd");}
-    const m=/^(\S+) («[^»]+»)( · )(.+)$/.exec(OW_PROG.name),h1=el("bodyName");if(m&&h1)h1.innerHTML=`<span class="ln">${m[1]} </span><span class="ln">${m[2]}</span><span hidden>${m[3]}</span><span class="ln">${m[4]}</span>`;}
+    const m=/^(.+?)( · )(.+)$/.exec(OW_PROG.name),h1=el("bodyName");if(m&&h1)h1.innerHTML=`<span class="ln">${m[1]}</span><span hidden>${m[2]}</span><span class="ln">${m[3]}</span>`;}
   const plan=document.createElement("div");plan.className="card";plan.id="owPlan";
   plan.innerHTML=`<h3 style="margin:0 0 6px;font-family:var(--dsp)">12 тренировок цикла</h3>`+OW_DAYS.map((d,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line,#ddd)${i===num&&act?";font-weight:700":""}">${i+1}. ${d.name} · ${d.focus}<br><small>${d.ex.map((e,j)=>wsubBase(e[0])+" "+(/^Лесенка /.test(e[7]||"")?"лесенка "+((OW_LT.find(x=>x[3]===e[7]&&/ · LIGHT$/.test(e[0]))||[])[4]||"2→10→2"):(!j&&/HEAVY$/.test(d.name)?"лесенка + ":"")+e[1]+"×"+e[2])).join(" · ")}</small></div>`).join("");
   w.appendChild(plan);
@@ -11669,7 +11669,7 @@ function owTestStart(base){const bw=wKind(base)==="bw";
 {const _rw=renderWorkout;renderWorkout=function(){_rw.apply(this,arguments);
   try{if(!current||current.idx!==0||!owLadOn(current.program))return;const c=el("exList").querySelector(".wk-card");if(!c||c.querySelector(".ow-due"))return;
     const due=owTestDue(OW_PROG,auPos(OW_PROG)%12);if(!due)return;const d=document.createElement("div");d.className="prev-line pr-why ow-due";
-    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Shadowmourne».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
+    d.textContent="Прошло "+due.weeks+" нед.: рекомендую проходку — кнопка на экране программы «Тёмная Скорбь».";const t=c.querySelector(".wk-sets");if(t)t.before(d);}catch(e){}};}
 
 /* «Shadowmourne», правило замен: в каждом списке есть свободный вес, тренажёр или блок и свой вес (где такое движение существует).
    [упражнение, чего не хватало, что заменить в списке] */
