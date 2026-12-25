@@ -49,9 +49,9 @@ async def m():
     ok('старый вес 51,25 на рекорде — 52,5 (вверх), не повтор 50',any(x==[52.5] for x in r),r)
     # ---- пропустить лёгкий день
     await E("T.mk();T.day(T.all);show('tx');renderTx()")
-    ok('после объёмного дня — кнопка «Пропустить лёгкий день»',await E("!!el('txSkipLd')"))
-    await E("el('txSkipLd').click()")
-    r=await E("(()=>{const st=txState(txActive());return [st.next,st.week,!!el('txSkipLd')]})()")
+    ok('после объёмного дня — кнопка «Пропустить «лёгкий день»»',await E("!!el('txSkip')&&el('txSkip').textContent.includes('лёгкий')"))
+    await E("el('txSkip').click();el('txSkip').click()")
+    r=await E("(()=>{const st=txState(txActive());return [st.next,st.week,el('txSkip').textContent.includes('лёгкий')]})()")
     ok('пропуск: следующая — рекорд, та же неделя, кнопки больше нет',r==['id',1,False],r)
     await E("T.day(T.all)")
     r=await E("(()=>{const st=txState(txActive());return [st.next,st.week,st.t.sq]})()")

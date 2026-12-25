@@ -968,6 +968,10 @@
   .day-foot{display:flex;flex-direction:column;gap:12px}
   .day-sum{color:var(--muted);font-size:13.5px;font-weight:600;margin:-6px 0 12px}
   .day-list{display:flex;flex-direction:column;gap:10px}
+  /* пропуск тренировки программы */
+  .skp-box{margin:0 0 12px}[data-skip]:empty{display:none}.au-plan .skp-box,.sk-daycard .skp-box,.mp-cf .skp-box,.card>.skp-box{margin:10px 0 0}
+  .stack>.skp-box{margin:0}.skp-btn{text-align:left;max-width:100%}
+  .skp-btn.arm{background:var(--accent);color:#fff;border-color:transparent}
   .disc.disc-my{border-left:4px solid var(--good)}
   .onb{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
   .onb[hidden]{display:none}.onb-box{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}
@@ -2017,7 +2021,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 20.12.2026, 15:40</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 25.12.2026, 19:47</p>
     </div>
   </section>
 
@@ -2312,6 +2316,7 @@
       <button class="icon-btn back-btn" title="Назад">←</button>
     </div>
     <div class="day-sum" id="daySum"></div>
+    <div class="skp-box" id="daySkip" hidden></div>
     <div class="day-list" id="dayList"></div>
     <div class="sticky-foot day-foot">
       <button class="btn" id="dayStart" type="button">Начать программу</button>
@@ -2980,7 +2985,7 @@ function parkHTML(){const L=parkList();if(!L.length)return "";
 function brkPct(gap){return gap>=15?15:gap>=14?10:0;}
 function brkFam(p){if(!p)return "";if(p.w5)return "w5";if(p.lz)return "lz";if(p.tx)return "tx";if(p.cj)return "cj";if(p.gvt)return "gvt1";if(p.g2)return "g2";if(p.au)return "au:"+(p.au.id||"");
   return String(p.focus||"").split(" · ")[0]||p.name||"";}
-function brkLast(p){try{let ds=[];const rd=a=>(a||[]).map(r=>r.finishedAt||r.date);
+function brkLast(p){try{let ds=[];const rd=a=>(a||[]).filter(r=>r&&!r.skipped).map(r=>r.finishedAt||r.date);/* пропуск — не тренировка */
     if(p.w5){const c=w5Active();ds=rd(c&&c.recs);}else if(p.lz){const x=lzActive();ds=rd(x&&x.recs);}else if(p.tx){const x=txActive();ds=rd(x&&x.recs);}
     else if(p.cj){const x=cjActive();ds=rd(x&&x.recs);}else if(p.gvt){const c=gvtActive();ds=rd(c&&c.recs);}
     /* новый цикл ещё пуст (например, «следующий цикл» 5/3/1 после паузы) — перерыв считаем по истории этой программы */
@@ -3002,7 +3007,7 @@ function brkLighten(pc){if(!current)return;const f=1-pc/100;
     x.w=k?wSnap(x.w*f,k,"down"):Math.floor(x.w*f*2+1e-9)/2;});});
   current.brk=pc;current.program=Object.assign({},current.program,{focus:(current.program.focus||"")+" · после перерыва −"+pc+" %"});saveDraft();renderWorkout();}
 function brkCyc(p){try{return p.w5?w5Active():p.lz?lzActive():p.tx?txActive():p.cj?cjActive():p.gvt?gvtActive():null;}catch(e){return null;}}
-function brkAsk(p,gap,go){const pc=brkPct(gap),box=el("gvtMbox"),cy=brkCyc(p),aq=brkAu(p),fresh=!!(cy&&!(cy.recs||[]).length)||!!(aq&&auPos(aq)===0),rs=gap>=30&&!fresh?brkRestart(p):null;
+function brkAsk(p,gap,go){const pc=brkPct(gap),box=el("gvtMbox"),cy=brkCyc(p),aq=brkAu(p),fresh=!!(cy&&!(cy.recs||[]).some(r=>r&&!r.skipped))||!!(aq&&auReal(aq)===0),rs=gap>=30&&!fresh?brkRestart(p):null;
   box.innerHTML=`<h3>Перерыв ${gap} ${plural(gap,"день","дня","дней")}</h3>
     ${gap>=30&&!fresh?`<p class="gvt-stop">Перерыв больше месяца — программа рекомендует начать сначала${rs?(aq?": с первой тренировки, веса — по прошлым результатам":" с новыми максимумами"):": с первой недели"}.</p>`:""}
     <p>Первая тренировка после перерыва — легче на ${pc} %: веса снижены и округлены по шагам снаряда. Занятие засчитается, а прогрессия программы не изменится.</p>
@@ -3778,7 +3783,7 @@ function gvtStore(){try{const v=JSON.parse(localStorage.getItem(GVTK));if(v&&Arr
    При сохранении изменённые части программы (этап, упражнение, настройка) получают метку времени в _t.
    При слиянии двух копий каждая часть берётся из копии, где она менялась позже; счётчики занятий не уменьшаются.
    Данные без меток (старые) сливаются как раньше — целиком из копии с более новым updatedAt. */
-const CY_SKIP={recs:1,_t:1,updatedAt:1},CY_MAX={pos:1,tpos:1};
+const CY_SKIP={recs:1,_t:1,updatedAt:1},CY_MAX={pos:1,tpos:1,skp:1};
 function cyObj(x){return x!==null&&typeof x==="object";}
 function cyDiff(a,b,path,depth,out){
   if(depth>=4||!cyObj(a)||!cyObj(b)||Array.isArray(a)!==Array.isArray(b)){if(JSON.stringify(a)!==JSON.stringify(b))out.push(path);return;}
@@ -3990,6 +3995,9 @@ function w5Sessions(c){const out=[],d=c.days||4,waves=d===1?[1,2,3]:[1,2,3,4];
   return out;}
 function w5Weeks(c){const s=w5Sessions(c);return s.length?s[s.length-1].wk+1+(c.phase==="meetprep"?1:0):0;}
 function w5Recs(c,i){return c.recs.filter(r=>r.s===i);}
+/* занятие сделано (пропущенное закрывает место в плане, но сделанным не считается) */
+function w5Did(c,i){return w5Recs(c,i).some(r=>!r.skipped);}
+function w5SkN(c){return w5Sessions(c).filter((_,i)=>w5Recs(c,i).length&&!w5Did(c,i)).length;}
 function w5Next(c){const S=w5Sessions(c);for(let i=0;i<S.length;i++)if(!w5Recs(c,i).length)return i;return -1;}
 /* лучший расчётный 1ПМ по движению — по всем циклам (для «побей рекорд») */
 function w5Best(v,lift,exceptUid){let b=0;(v||w5Store()).cycles.forEach(c=>c.recs.forEach(r=>{if(r.uid===exceptUid)return;const x=r.lifts&&r.lifts[lift];if(x&&x.e1>b)b=x.e1;}));return b;}
@@ -4157,18 +4165,18 @@ function renderW5(){const w=el("w5Body");if(!w)return;const v=w5Store(),c=w5Acti
   if(!c||w5Form){html+=w5FormHTML(v,w5Form==="next"?c:null);w.innerHTML=html;w5Wire(v,c);
     w5SegWire(w);el("w5Phase").onchange=w5FormPhase;W5_ORDER.forEach(l=>{const i=el("w5In_"+l);if(i)i.oninput=w5FormPhase;});w5FormPhase();
     el("w5Go").onclick=w5Start;if(el("w5Cancel"))el("w5Cancel").onclick=()=>{w5Form=null;renderW5();};w5Archive(v,w);return;}
-  const S=w5Sessions(c),nx=w5Next(c),done=S.filter((_,i)=>w5Recs(c,i).length).length,pk=w5PctKey(c),P=W5_PH[c.phase];
+  const S=w5Sessions(c),nx=w5Next(c),done=S.filter((_,i)=>w5Did(c,i)).length,skN=w5SkN(c),pk=w5PctKey(c),P=W5_PH[c.phase];
   const last=w5LastUid&&c.recs.find(r=>r.uid===w5LastUid);
   if(last){const ls=Object.keys(last.lifts).map(l=>{const x=last.lifts[l];return `<div class="rm-row"><span class="k">${W5L[l].s} · ${fmtW(x.w)} кг × ${x.r||"—"}${x.need?" <small>(норма "+x.need+")</small>":""}</span><span class="v">${x.e1?fmtW(Math.round(x.e1))+" <small>расч. 1ПМ</small>":""}${last.pr.includes(l)?" 🏆":""}</span></div>`;}).join("");
     html+=`<div class="card"><h3 style="margin:0 0 6px;font-family:var(--dsp)">Итог занятия${last.pr.length?" · рекорд!":""}</h3><div class="rm-list">${ls}</div>${Object.values(last.lifts).some(x=>x.need&&!x.ok)?`<p class="gvt-note" style="margin-top:8px">Норма в последнем подходе не закрыта — это бывает в плохой день. На следующий цикл ТМ этого движения откатится на 10 %.</p>`:""}</div>`;}
   const unk=c.recs.filter(r=>Object.values(r.lifts||{}).some(x=>x.unk))[0];
   if(unk)html+=`<div class="gvt-pend"><span>Последний подход не отмечен — ответь, чтобы посчитать ТМ</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="w5Unk" data-u="${unk.uid}">Ответить</button></div>`;
   html+=`<div class="card gvt-sum"><h3>${c.completedAt?"Цикл "+(c.n||1)+" завершён ✓":"Цикл "+(c.n||1)+" · "+P.t}</h3>
-    <div class="gvt-bar"><i style="width:${Math.round(done/S.length*100)}%"></i></div>
-    <div class="gvt-kv"><span>Занятий ${done} из ${S.length}</span><span>${c.days} ${plural(c.days,"день","дня","дней")}/нед · ~${w5Weeks(c)} нед.</span>${c.phase==="classic"?`<span>${c.variant==="v2"?"Вариант 2":"Вариант 1"}</span>`:""}</div>
+    <div class="gvt-bar"><i style="width:${Math.round((done+skN)/S.length*100)}%"></i></div>
+    <div class="gvt-kv"><span>Занятий ${done} из ${S.length}${skN?" · пропущено "+skN:""}</span><span>${c.days} ${plural(c.days,"день","дня","дней")}/нед · ~${w5Weeks(c)} нед.</span>${c.phase==="classic"?`<span>${c.variant==="v2"?"Вариант 2":"Вариант 1"}</span>`:""}</div>
     <div class="gvt-kv">${W5_ORDER.map(l=>`<span>${W5L[l].s} ТМ ${fmtW(c.tm[l])}</span>`).join("")}</div>
     <p class="gvt-note">${P.sub}${P.as||P.asNone?"":" · подсобка: "+W5_AS[c.assist||"bbb"].t}</p></div>
-    <div class="stack gvt-sess" id="w5Sess"></div>`;
+    ${nx>=0?`<div data-skip="w531"></div>`:""}<div class="stack gvt-sess" id="w5Sess"></div>`;
   if(c.phase==="meetprep"){const m=v.meet||{};html+=`<div class="card"><h3 style="margin:0 0 6px;font-family:var(--dsp)">Неделя ${w5Weeks(c)} · старт${m.date?" "+gvtDD(m.date):""}</h3><p class="gvt-note">Неделя перед стартом — без тренировок: разминка, мобильность, ролик. Опенеры заново не проверяй. Первый подход — 85% цели: «раздави» его, и дальше пойдёт уверенно.</p>${["squat","bench","dead"].map(l=>w5Goal(v,l)?`<div class="rm-row"><span class="k">${W5L[l].s}</span><span class="v">${W5_ATT.map(pc=>fmtW(w5R(w5Goal(v,l)*pc/100))).join(" / ")} <small>кг</small></span></div>`:"").join("")}</div>`;}
   html+=`<button class="btn${c.completedAt?"":" btn-alt"}" type="button" id="w5NextC">${c.completedAt?"Следующий цикл →":"Перейти к следующему циклу"}</button>
     <button class="tm-mini" type="button" id="w5Reset" style="margin-top:4px">Начать заново с новым 1ПМ</button>
@@ -4181,11 +4189,11 @@ function renderW5(){const w=el("w5Body");if(!w)return;const v=w5Store(),c=w5Acti
   w.innerHTML=html;w5Wire(v,c);
   const list=el("w5Sess");let wk=-1;
   S.forEach((s,i)=>{if(s.wk!==wk){wk=s.wk;const h=document.createElement("p");h.className="bb-lbl";h.textContent="Неделя "+(wk+1)+(c.days>=3?"":" · "+W5_WLBL[pk][s.wave]);list.appendChild(h);}
-    const rs=w5Recs(c,i),st=rs.length?(rs.some(r=>r.full)?"✓":"◐"):(i===nx?"▶":"");
+    const all=w5Recs(c,i),rs=all.filter(r=>!r.skipped),skd=all.length>0&&!rs.length,st=rs.length?(rs.some(r=>r.full)?"✓":"◐"):skd?"–":(i===nx?"▶":"");
     const b=document.createElement("button");b.type="button";b.className="disc"+(i===nx?" next":"")+(rs.length?" full":"");
     const top=s.lifts.map(l=>{const sch=W5_PCT[pk][s.wave],L=sch[sch.length-1];return W5L[l].s+" "+fmtW(w5Bar(c.tm[l]*L[0]/100))+"×"+L[1]+(w5AmrapWave(c,s.wave)?"+":"");}).join(" · ");
     const res=rs.length?Object.entries(rs[rs.length-1].lifts).map(([l,x])=>x.r?fmtW(x.w)+"×"+x.r:"").filter(Boolean).join(", "):"";
-    b.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span></span><span class="disc-sub">${W5_WLBL[pk][s.wave]} · ${top}${res?" · сделано "+res:""}${i===nx?" · следующее":""}</span></span><span class="gvt-st${rs.length?" full":""}">${st}</span>`;
+    b.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span></span><span class="disc-sub">${W5_WLBL[pk][s.wave]} · ${top}${res?" · сделано "+res:""}${skd?" · пропущено":""}${i===nx?" · следующее":""}</span></span><span class="gvt-st${rs.length?" full":""}">${st}</span>`;
     b.querySelector("span span").textContent="№"+(i+1)+" · "+s.lifts.map(l=>W5L[l].s).join(" + ");
     b.onclick=()=>{const cc=w5Active();if(!cc)return;startWorkout(w5Build(cc,i),true);};list.appendChild(b);});
   el("w5NextC").onclick=()=>{if(!c.completedAt&&Date.now()-w5Arm>4000){w5Arm=Date.now();toast("Цикл не закончен ("+done+" из "+S.length+"). Нажми ещё раз — перейдём к следующему");return;}
@@ -4203,7 +4211,7 @@ function w5Wire(v,c){const ms=el("w5MSave");if(!ms)return;
   if(el("w5MDel"))el("w5MDel").onclick=()=>{const v2=w5Store();v2.meet={date:"",goal:{},updatedAt:w5Now()};w5Save(v2);renderW5();};}
 function w5Archive(v,w){const arch=v.cycles.filter(c=>c.closedAt);if(!arch.length)return;
   const d=document.createElement("div");d.className="card";
-  d.innerHTML=`<h3 style="margin:0 0 8px;font-family:var(--dsp)">Прошлые циклы</h3><div class="rm-list">${arch.slice().reverse().map(c=>{const S=w5Sessions(c),f=S.filter((_,i)=>w5Recs(c,i).length).length;
+  d.innerHTML=`<h3 style="margin:0 0 8px;font-family:var(--dsp)">Прошлые циклы</h3><div class="rm-list">${arch.slice().reverse().map(c=>{const S=w5Sessions(c),f=S.filter((_,i)=>w5Did(c,i)).length;
     return `<div class="rm-row"><span class="k">Цикл ${c.n||1} · ${W5_PH[c.phase].t}<br><small>${gvtDD(c.start)} · ТМ ${W5_ORDER.map(l=>fmtW(c.tm[l])).join("/")}</small></span><span class="v">${f}/${S.length}</span></div>`;}).join("")}</div>`;
   w.appendChild(d);}
 function w5Button(){const b=document.createElement("button");b.className="disc";
@@ -4214,7 +4222,7 @@ function w5Button(){const b=document.createElement("button");b.className="disc";
 /* подключение: экран, «Активные программы», облако */
 scr.w531=el("scr-w531");
 {const _as=applyScreen;applyScreen=function(n,y){_as(n,y);if(n==="w531")try{renderW5();}catch(e){console.error(e);}};}
-{const _mp=mpList;mpList=function(){const out=_mp();try{const v=w5Store(),c=w5Active(v);if(c){const S=w5Sessions(c),n=w5Next(c),dn=S.filter((_,i)=>w5Recs(c,i).length).length;
+{const _mp=mpList;mpList=function(){const out=_mp();try{const v=w5Store(),c=w5Active(v);if(c){const S=w5Sessions(c),n=w5Next(c),dn=S.filter((_,i)=>w5Did(c,i)).length;
   out.push({k:"w531",t:"Батя в здании · волны силы",s:"Цикл "+(c.n||1)+" · "+W5_PH[c.phase].t+" · занятие "+(n>=0?n+1:S.length)+" из "+S.length,start:c.start,open:()=>show("w531"),
     fin:()=>{const v2=w5Store(),c2=w5Active(v2);if(!c2)return;c2.closedAt=w5Now();c2.updatedAt=c2.closedAt;v2.activeId=null;w5Save(v2);
       mpArch({kind:"w531",prog:"w531",title:"Батя в здании · волны силы",start:c.start,total:S.length,done:dn,unit:"зан.",verdict:"Цикл "+(c.n||1)+" ("+W5_PH[c.phase].t+") завершён вручную. ТМ: "+W5_ORDER.map(l=>W5L[l].s+" "+fmtW(c.tm[l])).join(", ")+"."});}});}}catch(e){}return out;};}
@@ -4345,10 +4353,10 @@ function renderLz(){const w=el("lzBody");if(!w)return;const v=lzStore(),P=lzActi
   </div>
     ${(u=>u?`<div class="gvt-pend"><span>Не все подходы отмечены — ответь, чтобы посчитать вес</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="lzUnk" data-u="${u.uid}">Ответить</button></div>`:"")(P.recs.filter(r=>Object.values(r.lifts||{}).some(x=>x&&x.unk))[0])}
     <p class="bb-lbl">Следующая тренировка</p><div class="stack gvt-sess" id="lzNext"></div>
-    <button class="tm-mini" type="button" id="lzSkip">Пропустить «${LZ_DAY[st.next]}» → следующий день</button>
+    <div data-skip="lz"></div>
     ${st.deload?"":`<button class="btn btn-alt" type="button" id="lzDl">${st.dlNext?"Отменить разгрузку на следующей неделе":"Запланировать разгрузку + проходку на 1ПМ"}</button>`}
     <button class="tm-mini" type="button" id="lzNew" style="margin-top:4px">Начать заново с новым 1ПМ</button>`;
-  if(st.log.length)html+=`<details class="card gvt-about"><summary><span class="tag">История · ${st.log.length} трен.</span><span class="gvt-more">Показать</span></summary><div class="rm-list" style="margin-top:8px">${st.log.slice().reverse().slice(0,30).map(r=>`<div class="rm-row"><span class="k">${gvtDD(isoDay(r.finishedAt))} · ${LZ_DAY[r.kind]}${r.skipped?" · пропущен":""}<br><small>${LZ_ORDER.map(k=>{const x=r.lifts[k];return x?LZL[k].s+" "+(x.max!=null?"1ПМ +"+fmtW(x.max):(x.w?"+"+fmtW(x.w)+"×":"")+x.reps.join("/")):""}).filter(Boolean).join(" · ")}</small></span><span class="v">${r.mu!=null?r.mu+"/10":""}</span></div>`).join("")}</div></details>`;
+  if(st.log.length)html+=`<details class="card gvt-about"><summary><span class="tag">История · ${st.log.filter(r=>!r.skipped).length} трен.</span><span class="gvt-more">Показать</span></summary><div class="rm-list" style="margin-top:8px">${st.log.slice().reverse().slice(0,30).map(r=>`<div class="rm-row"><span class="k">${gvtDD(isoDay(r.finishedAt))} · ${LZ_DAY[r.kind]}${r.skipped?" · пропущен":""}<br><small>${LZ_ORDER.map(k=>{const x=r.lifts[k];return x?LZL[k].s+" "+(x.max!=null?"1ПМ +"+fmtW(x.max):(x.w?"+"+fmtW(x.w)+"×":"")+x.reps.join("/")):""}).filter(Boolean).join(" · ")}</small></span><span class="v">${r.mu!=null?r.mu+"/10":""}</span></div>`).join("")}</div></details>`;
   html+=lzInfo();
   w.innerHTML=html;
   const nb=document.createElement("button");nb.type="button";nb.className="disc next";
@@ -4359,9 +4367,6 @@ function renderLz(){const w=el("lzBody");if(!w)return;const v=lzStore(),P=lzActi
   if(el("lzDl"))el("lzDl").onclick=()=>{const v2=lzStore(),P2=lzActive(v2);P2.recs.push({uid:P2.id+"-c"+Date.now().toString(36),kind:"cmd",cmd:st.dlNext?"nodeload":"deload",finishedAt:lzNow(),updatedAt:lzNow()});P2.updatedAt=lzNow();lzSave(v2);toast(st.dlNext?"Разгрузка отменена":"Следующая неделя — разгрузка с проходкой");renderLz();};
   el("lzNew").onclick=()=>{lzFormOpen=true;lzArm=0;renderLz();window.scrollTo(0,0);};
   if(el("lzUnk"))el("lzUnk").onclick=()=>lzAskUnk(el("lzUnk").dataset.u);
-  el("lzSkip").onclick=()=>{const b=el("lzSkip");if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();toast("Нажми ещё раз — «"+LZ_DAY[st.next]+"» будет пропущен, прогрессия не изменится");return;}
-    const v2=lzStore(),P2=lzActive(v2),now=lzNow();P2.recs.push({uid:P2.id+"-s"+Date.now().toString(36),kind:st.next,week:st.week,skipped:true,finishedAt:now,updatedAt:now,lifts:{}});
-    P2.updatedAt=now;lzSave(v2);toast("Пропущено: "+LZ_DAY[st.next]);renderLz();};
   try{const eb=mpEndBtn("lz","Завершить «Рождённый ползать» · итог в «Прогресс»");eb.addEventListener("click",()=>setTimeout(()=>{if(!lzActive())renderLz();},60));w.appendChild(eb);}catch(e){}}
 /* «не смог» — как отмечено (прибавки нет), «не делал» — считаются только отмеченные подходы */
 function lzAskUnk(uid){const v=lzStore(),P=v.progs.find(x=>x.recs.some(r=>r.uid===uid));if(!P)return;const rec=P.recs.find(r=>r.uid===uid),L=Object.keys(rec.lifts||{}).filter(k=>rec.lifts[k]&&rec.lifts[k].unk);
@@ -4389,7 +4394,7 @@ function lzButton(){const b=document.createElement("button");b.className="disc";
   b.querySelector(".disc-sub").textContent=sub;b.onclick=()=>show("lz");return b;}
 scr.lz=el("scr-lz");
 {const _as=applyScreen;applyScreen=function(n,y){_as(n,y);if(n==="lz")try{renderLz();}catch(e){console.error(e);}};}
-{const _mp=mpList;mpList=function(){const out=_mp();try{const v=lzStore(),P=lzActive(v);if(P){const st=lzState(P),n=st.log.length;
+{const _mp=mpList;mpList=function(){const out=_mp();try{const v=lzStore(),P=lzActive(v);if(P){const st=lzState(P),n=st.log.filter(r=>!r.skipped).length;
   out.push({k:"lz",t:"Рождённый ползать · стритлифтинг с нуля",s:"Неделя "+st.week+" · следующая: "+LZ_DAY[st.next],start:P.start,open:()=>show("lz"),
     fin:()=>{const v2=lzStore(),P2=lzActive(v2);if(!P2)return;P2.closedAt=lzNow();P2.updatedAt=P2.closedAt;v2.activeId=null;lzSave(v2);
       mpArch({kind:"lz",prog:"lz",title:"Рождённый ползать · стритлифтинг с нуля",start:P.start,total:n,done:n,unit:"трен.",verdict:"Завершена вручную на неделе "+st.week+". "+LZ_ORDER.map(k=>{const L=st.lifts[k];return LZL[k].s+": "+(L.mode==="kg"?"+"+fmtW(L.W)+" кг":L.R+" повт.");}).join(", ")+"."});}});}}catch(e){}return out;};}
@@ -4541,9 +4546,9 @@ function renderTx(){const w=el("txBody");if(!w)return;const v=txStore(),P=txActi
     <div class="gvt-kv"><span>${P.cfg.days===4?"4 дня в неделю":"3 дня: объём · лёгкий · рекорд"}</span><span>${P.cfg.mode==="easy"?"лёгкий объёмный день":"классический 5 × 5"}</span></div></div>
     ${(u=>u?`<div class="gvt-pend"><span>Не все подходы отмечены — ответь, чтобы посчитать вес</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="txUnk" data-u="${u.uid}">Ответить</button></div>`:"")(P.recs.filter(r=>Object.values(r.lifts||{}).some(x=>x.unk))[0])}
     <p class="bb-lbl">Следующая тренировка</p><div class="stack gvt-sess" id="txNext"></div>
-    ${st.next==="ld"?`<button class="tm-mini" type="button" id="txSkipLd">Пропустить лёгкий день → сразу к рекорду</button>`:""}
+    <div data-skip="tx"></div>
     <button class="tm-mini" type="button" id="txNew" style="margin-top:4px">Начать заново с новыми весами</button>`;
-  if(st.log.length)html+=`<details class="card gvt-about"><summary><span class="tag">История · ${st.log.length} трен.</span><span class="gvt-more">Показать</span></summary><div class="rm-list" style="margin-top:8px">${st.log.slice().reverse().slice(0,30).map(r=>`<div class="rm-row"><span class="k">${gvtDD(isoDay(r.finishedAt))} · ${txDayName(P,r.kind)}${r.skipped?" · пропущен":""}</span><span class="v"><small>${Object.keys(r.lifts).map(k=>TXL[k].s+" "+fmtW(r.lifts[k].w)).join(" · ")}</small></span></div>`).join("")}</div></details>`;
+  if(st.log.length)html+=`<details class="card gvt-about"><summary><span class="tag">История · ${st.log.filter(r=>!r.skipped).length} трен.</span><span class="gvt-more">Показать</span></summary><div class="rm-list" style="margin-top:8px">${st.log.slice().reverse().slice(0,30).map(r=>`<div class="rm-row"><span class="k">${gvtDD(isoDay(r.finishedAt))} · ${txDayName(P,r.kind)}${r.skipped?" · пропущен":""}</span><span class="v"><small>${Object.keys(r.lifts).map(k=>TXL[k].s+" "+fmtW(r.lifts[k].w)).join(" · ")}</small></span></div>`).join("")}</div></details>`;
   html+=txInfo();w.innerHTML=html;
   const nb=document.createElement("button");nb.type="button";nb.className="disc next";
   nb.innerHTML=`<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span></span><span class="disc-sub"></span></span><span class="gvt-st">▶</span>`;
@@ -4552,12 +4557,10 @@ function renderTx(){const w=el("txBody");if(!w)return;const v=txStore(),P=txActi
   nb.onclick=()=>{const P2=txActive();if(!P2)return;startWorkout(txPlan(P2,txState(P2)),true);};el("txNext").appendChild(nb);
   el("txNew").onclick=()=>{txFormOpen=true;txArm=0;renderTx();window.scrollTo(0,0);};
   if(el("txUnk"))el("txUnk").onclick=()=>txAskUnk(el("txUnk").dataset.u);
-  if(el("txSkipLd"))el("txSkipLd").onclick=()=>{const v2=txStore(),P2=txActive(v2),now=txNow();P2.recs.push({uid:P2.id+"-s"+Date.now().toString(36),kind:"ld",skipped:true,week:st.week,finishedAt:now,updatedAt:now,lifts:{}});
-    P2.updatedAt=now;txSave(v2);toast("Лёгкий день пропущен — следующая: рекорд");renderTx();};
   try{const eb=mpEndBtn("tx","Завершить «Техасский рейнджер» · итог в «Прогресс»");eb.addEventListener("click",()=>setTimeout(()=>{if(!txActive())renderTx();},60));w.appendChild(eb);}catch(e){}}
 scr.tx=el("scr-tx");
 {const _as=applyScreen;applyScreen=function(n,y){_as(n,y);if(n==="tx")try{renderTx();}catch(e){console.error(e);}};}
-{const _mp=mpList;mpList=function(){const out=_mp();try{const v=txStore(),P=txActive(v);if(P){const st=txState(P),n=st.log.length;
+{const _mp=mpList;mpList=function(){const out=_mp();try{const v=txStore(),P=txActive(v);if(P){const st=txState(P),n=st.log.filter(r=>!r.skipped).length;
   out.push({k:"tx",t:"Техасский рейнджер · рекорд каждую неделю",s:"Неделя "+st.week+" · следующая: "+txDayName(P,st.next),start:P.start,open:()=>show("tx"),
     fin:()=>{const v2=txStore(),P2=txActive(v2);if(!P2)return;P2.closedAt=txNow();P2.updatedAt=P2.closedAt;v2.activeId=null;txSave(v2);
       mpArch({kind:"tx",prog:"tx",title:"Техасский рейнджер",start:P.start,total:n,done:n,unit:"трен.",verdict:"Завершена вручную на неделе "+st.week+". "+TX_ORDER.filter(k=>st.t[k]>0).map(k=>TXL[k].s+": "+fmtW(st.t[k])+" кг").join(", ")});}});}}catch(e){}return out;};}
@@ -4682,7 +4685,7 @@ function renderCj(){const w=el("cjBody");if(!w)return;const v=cjStore(),P=cjActi
     <div class="rm-row"><span class="k">1ПМ: присед / жим / становая</span><span class="v">${fmtW(P.cfg.rm.sq)} / ${fmtW(P.cfg.rm.bp)} / ${fmtW(P.cfg.rm.dl)} <small>кг</small></span></div></div>
     <div class="gvt-kv"><span>скорость: ${[75,80,85][st.wib]} % в приседе</span><span>подсобка сменится через ${3-((st.weekAbs-1)%3)} нед.</span></div></div>
     <p class="bb-lbl">Следующая тренировка</p><div class="stack gvt-sess" id="cjNext"></div>
-    <button class="tm-mini" type="button" id="cjSkip">Пропустить «${CJ_DAY[st.next]}» → следующий день</button>
+    <div data-skip="cj"></div>
     <button class="tm-mini" type="button" id="cjNew" style="margin-top:4px">Начать заново с новым 1ПМ</button>`;
   const prl=Object.keys(prs);if(prl.length)html+=`<details class="card gvt-about"><summary><span class="tag">Рекорды вариантов · ${prl.length}</span><span class="gvt-more">Показать</span></summary><div class="rm-list" style="margin-top:8px">${prl.map(k=>{const [n,r]=k.split("|");return `<div class="rm-row"><span class="k">${n} × ${r}</span><span class="v">${fmtW(prs[k].w)} <small>кг · ${gvtDD(isoDay(prs[k].at))}</small></span></div>`;}).join("")}</div></details>`;
   html+=cjInfo();w.innerHTML=html;
@@ -4691,16 +4694,13 @@ function renderCj(){const w=el("cjBody");if(!w)return;const v=cjStore(),P=cjActi
   nb.querySelector("span span").textContent=CJ_DAY[st.next];nb.querySelector(".disc-sub").textContent=plan.ex.map(e=>e[0]+" "+e[7]).join(" · ");
   nb.onclick=()=>{const P2=cjActive();if(!P2)return;startWorkout(cjPlan(P2,cjState(P2)),true);};el("cjNext").appendChild(nb);
   el("cjNew").onclick=()=>{cjFormOpen=true;cjArm=0;renderCj();window.scrollTo(0,0);};
-  el("cjSkip").onclick=()=>{const b=el("cjSkip");if(Date.now()-(b._arm||0)>4000){b._arm=Date.now();toast("Нажми ещё раз — «"+CJ_DAY[st.next]+"» будет пропущен, неделя не сдвинется");return;}
-    const v2=cjStore(),P2=cjActive(v2),now=cjNow();P2.recs.push({uid:P2.id+"-s"+Date.now().toString(36),kind:st.next,week:st.week,cycle:st.cycle,skipped:true,finishedAt:now,updatedAt:now,me:null});
-    P2.updatedAt=now;cjSave(v2);toast("Пропущено: "+CJ_DAY[st.next]);renderCj();};
   const rmDone=apply=>{const v2=cjStore(),P2=cjActive(v2),c=cjState(P2).cycle-1,S=cjRmSug(P2,c);P2.cfg.rmUpd=Object.assign({},P2.cfg.rmUpd||{},{[c]:{at:cjNow(),applied:!!apply}});
     if(apply)["sq","bp","dl"].forEach(k=>{if(S[k].up)P2.cfg.rm[k]=S[k].nw;});P2.updatedAt=cjNow();cjSave(v2);if(apply)toast("1ПМ обновлён");renderCj();};
   if(el("cjRmY"))el("cjRmY").onclick=()=>rmDone(true);if(el("cjRmN"))el("cjRmN").onclick=()=>rmDone(false);
   try{const eb=mpEndBtn("cj","Завершить «Тяжёлая артиллерия» · итог в «Прогресс»");eb.addEventListener("click",()=>setTimeout(()=>{if(!cjActive())renderCj();},60));w.appendChild(eb);}catch(e){}}
 scr.cj=el("scr-cj");
 {const _as=applyScreen;applyScreen=function(n,y){_as(n,y);if(n==="cj")try{renderCj();}catch(e){console.error(e);}};}
-{const _mp=mpList;mpList=function(){const out=_mp();try{const v=cjStore(),P=cjActive(v);if(P){const st=cjState(P),n=st.n;
+{const _mp=mpList;mpList=function(){const out=_mp();try{const v=cjStore(),P=cjActive(v);if(P){const st=cjState(P),n=st.log.filter(r=>!r.skipped).length;
   out.push({k:"cj",t:"Тяжёлая артиллерия · рекорды и скорость",s:"Круг "+st.cycle+" · неделя "+st.week+" · следующая: "+CJ_DAY[st.next],start:P.start,open:()=>show("cj"),
     fin:()=>{const v2=cjStore(),P2=cjActive(v2);if(!P2)return;P2.closedAt=cjNow();P2.updatedAt=P2.closedAt;v2.activeId=null;cjSave(v2);
       mpArch({kind:"cj",prog:"cj",title:"Тяжёлая артиллерия",start:P.start,total:n,done:n,unit:"трен.",verdict:"Завершена вручную: круг "+st.cycle+", неделя "+st.week+". Рекордов вариантов: "+Object.keys(cjPRs()).length+"."});}});}}catch(e){}return out;};}
@@ -5245,7 +5245,7 @@ function g2Left(P,si){const S=G2S[si],st=P.st[si];if(!g2Wave(S))return Math.max(
 /* ---------- окно этапа: занятия этапа × (дни отдыха + 1); на этапах IV–V учтены повторы волн; «Продолжить этап» продлевает ---------- */
 function g2Days(a,b){return Math.round((Date.parse(b+"T12:00")-Date.parse(a+"T12:00"))/864e5);}
 function g2Done(P,si){return P.recs.filter(r=>r.stage===si&&r.kind==="train").length;}
-function g2Win(P,si,first){const st=P.st[si],iv=(P.rest||0)+1,done=g2Done(P,si),left=g2Left(P,si),plan=Math.max(1,done+left),end=addDays(first,plan*iv-1);
+function g2Win(P,si,first){const st=P.st[si],iv=(P.rest||0)+1,done=g2Done(P,si)+(st.skp||0),left=g2Left(P,si),plan=Math.max(1,done+left),end=addDays(first,plan*iv-1);
   const ext=st.ext&&st.ext.until&&st.ext.until>end?st.ext.until:null,e=ext||end,due=addDays(first,done*iv),lag=Math.max(0,g2Days(due,localDate()));
   return {end:e,days:g2Days(first,e)+1,ext:ext,left:left,iv:iv,lag:lag,lagS:Math.floor(lag/iv)};}
 /* ---------- возвращение после перерыва: 14 дней — первая тренировка легче на 10 %, 15 и больше — на 15 %; прогрессия этапа не меняется ---------- */
@@ -5528,7 +5528,7 @@ function g2Render(){const w=el("gvtBody");if(!w)return;const v=g2Store(),P=g2Act
   const pends=P.recs.filter(r=>r.dec&&r.dec.some(d=>!d.done)),pend=pends[0];  /* от старых к новым */
   let h=`<div class="card gvt-sum"><h3>Этап ${S.k} · ${S.name}${S.adv?' <span class="tag">Для продвинутых</span>':""}</h3>
     <div class="gvt-bar"><i style="width:${Math.round(g2Frac(P,si)*100)}%"></i></div>
-    <div class="gvt-kv"><span>${(t=>t[0].toUpperCase()+t.slice(1))(g2NumTxt(S,st.pos+1))}${S.tests?" + "+S.tests+" теста":""}</span>${g2Wave(S)?(w=>`<span>${S.algo==="agvt"?"Появления":"Волны"}: ${w.d} из ${w.t}</span>`)(g2WaveDone(P,si)):""}<span>Отдых ${P.rest} дн.</span><span>Шаг: штанга по блинам · тренажёр ${fmtW(P.stepM||5)} · гантели ${fmtW(P.stepDb)} кг</span></div>
+    <div class="gvt-kv"><span>${(t=>t[0].toUpperCase()+t.slice(1))(g2NumTxt(S,st.pos+1))}${S.tests?" + "+S.tests+" теста":""}</span>${g2Wave(S)?(w=>`<span>${S.algo==="agvt"?"Появления":"Волны"}: ${w.d} из ${w.t}</span>`)(g2WaveDone(P,si)):""}${st.skp?`<span>Пропущено: ${st.skp}</span>`:""}<span>Отдых ${P.rest} дн.</span><span>Шаг: штанга по блинам · тренажёр ${fmtW(P.stepM||5)} · гантели ${fmtW(P.stepDb)} кг</span></div>
     ${winEnd?`<p class="gvt-note">Окно этапа: ${gvtDD(first)} – ${gvtDD(winEnd)} (${win.days} дн.)${win.ext?" · продлён до "+gvtDD(win.ext):""}</p>`:""}</div>`;
   if(pend)h+=`<div class="gvt-pend"><span>Итог занятия: нужно решение по весу${pends.length>1?" · занятий: "+pends.length:""}</span><button class="btn" style="width:auto;padding:9px 14px" type="button" id="g2Pend">Открыть</button></div>`;
   if(winOver)h+=`<div class="card"><p class="gvt-stop">Плановый срок этапа ${S.k} истёк${win.lag?`: отстаёшь на ${win.lag} дн.${win.lagS?" ≈ "+win.lagS+" "+plural(win.lagS,"занятие","занятия","занятий"):""}`:""}. Осталось занятий: ${win.left}. Невыполненное не удаляется.</p><div class="row2"><button class="btn btn-alt" id="g2Cont" type="button">Продолжить этап</button><button class="btn" id="g2Skip" type="button">К следующему этапу</button></div></div>`;
@@ -5536,7 +5536,7 @@ function g2Render(){const w=el("gvtBody");if(!w)return;const v=g2Store(),P=g2Act
   else if(slot){const D=S.d[slot.day];
     h+=`<div class="card"><p class="gvt-note">${slot.kind==="test"?"Контрольное занятие":"Следующая тренировка"} · рекомендовано ${gvtDD(next)}${next>today?" (можно раньше)":""}</p>
       <h3 style="margin:2px 0 10px;font-family:var(--dsp)">${slot.kind==="test"?"Тест · ":""}${D.name}</h3>
-      <button class="btn" id="g2Open" type="button">${slot.kind==="test"?"Открыть тест":"Открыть тренировку"}</button></div>`;
+      <button class="btn" id="g2Open" type="button">${slot.kind==="test"?"Открыть тест":"Открыть тренировку"}</button>${slot.kind==="train"?`<div data-skip="gvt2"></div>`:""}</div>`;
     h+=g2PlanTable(P,si);
     if(slot.kind==="train"){const up=[];let d=next;g2Upcoming(P,si,5).forEach(day=>{up.push(`<div class="rm-row"><span class="k">${gvtDD(d)}</span><span class="v">${S.d[day].name}</span></div>`);d=addDays(d,P.rest+1);});
       if(up.length)h+=`<div class="card"><h3 style="margin:0 0 6px;font-family:var(--dsp)">Ближайшие занятия</h3><div class="rm-list">${up.join("")}</div></div>`;}}
@@ -6197,7 +6197,7 @@ function skGet(){try{const s=JSON.parse(localStorage.getItem(SKK)||"null");if(s&
   return {start:null,reps:{pu:5,sq:10,ps:10,lu:10},v:{pu:0,ps:0},lvl:"b",fem:0,done:{},max:{},upd:0};}
 function skSave(s){s.upd=Date.now();try{localStorage.setItem(SKK,JSON.stringify(s));}catch(e){}try{if(typeof cloudPush==="function")cloudPush();}catch(e){}}
 function mergeSk(a,b){if(!a||!a.start)return b||a;if(!b||!b.start)return a;const m=(a.upd||0)>=(b.upd||0)?Object.assign({},a):Object.assign({},b);
-  if(a.start===b.start)m.done=Object.assign({},b.done||{},a.done||{});m.max=Object.assign({},b.max||{},a.max||{});return m;}
+  if(a.start===b.start){m.done=Object.assign({},b.done||{},a.done||{});if(a.sk||b.sk)m.sk=Object.assign({},b.sk||{},a.sk||{});}m.max=Object.assign({},b.max||{},a.max||{});return m;}
 let skView=null;
 function skToday(s){if(!s.start)return 0;const d=Math.floor((new Date(localDate())-new Date(s.start))/86400000)+1;return Math.max(1,Math.min(100,d));}
 const SK_TECH=[[50,"Обычная техника","Подходы вместо кругов: все подходы одного упражнения, затем следующее."],
@@ -6276,7 +6276,7 @@ function skStep(k,d){const s=skGet();const lim={pu:[1,30],sq:[2,60],ps:[2,60],lu
 function renderSotka(){const s=skGet();const today=skToday(s);const day=skView||(s.start?today:1);
   const st=el("skStatus");
   if(!s.start){st.innerHTML=`<p class="wod-desc">Программа ещё не начата. Перед стартом проверь максимумы (подтягивания, отжимания, приседания) — потом будет с чем сравнить.</p><button class="btn" id="skBegin" type="button">Начать «Сотку» сегодня</button>`;
-    el("skBegin").onclick=()=>{const t=skGet();t.start=localDate();t.done={};skView=null;skSave(t);toast("День 1 — поехали!");renderSotka();};}
+    el("skBegin").onclick=()=>{const t=skGet();t.start=localDate();t.done={};delete t.sk;skView=null;skSave(t);toast("День 1 — поехали!");renderSotka();};}
   else{const doneN=Object.keys(s.done||{}).length;
     st.innerHTML=`<div class="sk-prog"><div><span>Сегодня</span><b class="num">День ${today}</b></div><div><span>Выполнено</span><b class="num">${doneN} / 100</b>${avgPct(s.done)!=null?`<small class="sk-avg">среднее ${avgPct(s.done)}%</small>`:""}</div><div><span>Старт</span><b class="num">${s.start.split("-").reverse().join(".")}</b></div></div><button class="btn${today>=100?"":" btn-alt"} sk-fin" id="skFin" type="button">Завершить цикл · сохранить в аналитику</button>`;
     el("skFin").onclick=()=>{const b=el("skFin");if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();toast("Нажми ещё раз — итоги уйдут в «Прогресс», «Выживший» начнётся с нуля");return;}toast(skArchive());renderSotka();};}
@@ -6302,7 +6302,7 @@ function renderSotka(){const s=skGet();const today=skToday(s);const day=skView||
   // календарь
   const cal=el("skCal");cal.innerHTML="";
   for(let d=1;d<=100;d++){const q=skPlan(d,s);const b=document.createElement("button");b.type="button";
-    b.className="sk-c t-"+q.type+(q.type==="train"&&d>=50?" adv":"")+dnCls((s.done||{})[d])+(s.start&&d<today&&!(s.done||{})[d]&&q.type!=="rest"&&q.type!=="stretch"?" miss":"")+(d===day?" cur":"")+(s.start&&d===today?" today":"");b.textContent=d;{const i=dnInfo((s.done||{})[d]);if(i&&i.p!=null)b.title=i.p+"%";}
+    b.className="sk-c t-"+q.type+(q.type==="train"&&d>=50?" adv":"")+dnCls((s.done||{})[d])+(s.start&&(d<today||(s.sk||{})[d])&&!(s.done||{})[d]&&q.type!=="rest"&&q.type!=="stretch"?" miss":"")+(d===day?" cur":"")+(s.start&&d===today?" today":"");b.textContent=d;{const i=dnInfo((s.done||{})[d]);if(i&&i.p!=null)b.title=i.p+"%";}
     b.onclick=()=>{skView=d;renderSotka();window.scrollTo({top:0,behavior:"smooth"});};cal.appendChild(b);}
   renderSched("skSched",100,x=>skPlan(x,s),s,today,(x,info)=>{if(info){showResult(info,"Выживший · день "+x);return;}skView=x;renderSotka();window.scrollTo({top:0,behavior:"smooth"});});
   // настройки
@@ -6324,7 +6324,7 @@ function ppGet(id){const a=ppAll();return Object.assign({start:null,done:{},t:{}
 function ppSave(id,s){const a=ppAll();s.upd=Date.now();a[id]=s;try{localStorage.setItem(PPK,JSON.stringify(a));}catch(e){}try{if(typeof cloudPush==="function")cloudPush();}catch(e){}}
 function mergePP(a,b){a=a||{};b=b||{};const out=Object.assign({},b);
   Object.keys(a).forEach(k=>{const x=a[k],y=b[k];if(!y){out[k]=x;return;}const m=(x.upd||0)>=(y.upd||0)?Object.assign({},x):Object.assign({},y);
-    if(x.start===y.start)m.done=Object.assign({},y.done||{},x.done||{});out[k]=m;});return out;}
+    if(x.start===y.start){m.done=Object.assign({},y.done||{},x.done||{});if(x.sk||y.sk)m.sk=Object.assign({},y.sk||{},x.sk||{});}out[k]=m;});return out;}
 function ppToday(s,total){if(!s.start)return 0;const d=Math.floor((new Date(localDate())-new Date(s.start))/86400000)+1;return Math.max(1,Math.min(total,d));}
 function ppSets(name,arr,rest){return arr.map(r=>[[name,typeof r==="string"?"макс, не меньше "+r:String(r)]]);}
 function ppShow(name,arr){return arr.map((r,i)=>["Подход "+(i+1),typeof r==="string"?"макс ≥ "+r:String(r)]);}
@@ -6387,7 +6387,8 @@ function fpPlan(day,s){const m=+((s.t||{}).max)||5;const st=Math.max(0,Math.min(
       circ:ppSets("Подтягивания",sets),show:ppShow("Подтягивания",sets),circHead:i=>"Подход "+(i+1)+" из 5",rest:"Отдых — сколько нужно"}});}
 
 /* --- Armstrong Pull-up Program --- */
-function arPlan(day,s){const t=s.t||{};const week=Math.ceil(day/7),dow=(day-1)%7;const tr=+(t["tr"+week])||+t.tr||1;
+function arPlan(day,s){const t=s.t||{};const week=Math.ceil(day/7),dow=(day-1)%7;/* число повторов — последнее набранное: пропущенная неделя его не сбрасывает */
+  let tr=+t.tr||1;for(let k=week;k>0;k--)if(+t["tr"+k]>0){tr=+t["tr"+k];break;}
   const base={day,week,block:"Неделя "+week};
   if(dow>=5)return Object.assign(base,{type:"rest",title:"Выходной",text:"Пять дней тренировок, два дня отдыха."});
   const morning=["Утром (по желанию): 3 подхода отжиманий на максимум — сразу после подъёма, через несколько минут и ещё раз чуть позже."];
@@ -6432,7 +6433,7 @@ function renderPP(){const id=ppCur,P=PP[id];if(!P)return;const s=ppGet(id);const
   el("ppEyebrow").textContent="Стрит воркаут · "+P.author;el("ppTitle").textContent=P.title;el("ppNote").textContent=P.note;
   const st=el("ppStatus");
   if(!s.start){st.innerHTML=`<p class="wod-desc">Заполни данные ниже и начни программу — приложение будет вести тебя по дням.</p><button class="btn" id="ppBegin" type="button">Начать сегодня</button>`;
-    el("ppBegin").onclick=()=>{const t=ppGet(id);if(P.fields.some(f=>t.t[f[0]]==null||t.t[f[0]]==="")){toast("Сначала заполни: "+P.fields.map(f=>f[1].toLowerCase()).join(", "));return;}t.start=localDate();t.done={};ppSave(id,t);toast("День 1 — поехали!");renderPP();};}
+    el("ppBegin").onclick=()=>{const t=ppGet(id);if(P.fields.some(f=>t.t[f[0]]==null||t.t[f[0]]==="")){toast("Сначала заполни: "+P.fields.map(f=>f[1].toLowerCase()).join(", "));return;}t.start=localDate();t.done={};delete t.sk;ppSave(id,t);toast("День 1 — поехали!");renderPP();};}
   else{const dn=Object.keys(s.done||{}).length;st.innerHTML=`<div class="sk-prog"><div><span>Сегодня</span><b class="num">День ${today}</b></div><div><span>Выполнено</span><b class="num">${dn} / ${P.total}</b>${avgPct(s.done)!=null?`<small class="sk-avg">среднее ${avgPct(s.done)}%</small>`:""}</div><div><span>Старт</span><b class="num">${s.start.split("-").reverse().join(".")}</b></div></div><button class="btn${today>=P.total?"":" btn-alt"} sk-fin" id="ppFin" type="button">Завершить цикл · сохранить в аналитику</button>`;
     el("ppFin").onclick=()=>{const b=el("ppFin");if(Date.now()-(b._arm||0)>3000){b._arm=Date.now();toast("Нажми ещё раз — итоги уйдут в «Прогресс», программа начнётся с нуля");return;}toast(ppArchive(id));renderPP();};}
   const p=P.plan(day,s);const card=el("ppDay");const isT=s.start&&day===today;
@@ -6453,7 +6454,7 @@ function renderPP(){const id=ppCur,P=PP[id];if(!P)return;const s=ppGet(id);const
     else{if(t.done[day])delete t.done[day];else t.done[day]=1;}ppSave(id,t);renderPP();};
   const cal=el("ppCal");cal.innerHTML="";
   for(let d=1;d<=P.total;d++){const q=P.plan(d,s);const b=document.createElement("button");b.type="button";
-    b.className="sk-c t-"+(q.type==="pick"?"train":q.type)+dnCls((s.done||{})[d])+(s.start&&d<today&&!(s.done||{})[d]&&q.type!=="rest"&&q.type!=="stretch"?" miss":"")+(d===day?" cur":"")+(s.start&&d===today?" today":"");b.textContent=d;
+    b.className="sk-c t-"+(q.type==="pick"?"train":q.type)+dnCls((s.done||{})[d])+(s.start&&(d<today||(s.sk||{})[d])&&!(s.done||{})[d]&&q.type!=="rest"&&q.type!=="stretch"?" miss":"")+(d===day?" cur":"")+(s.start&&d===today?" today":"");b.textContent=d;
     b.onclick=()=>{ppView=d;renderPP();window.scrollTo({top:0,behavior:"smooth"});};cal.appendChild(b);}
   renderSched("ppSched",P.total,x=>P.plan(x,s),s,today,(x,info)=>{if(info){showResult(info,P.title+" · день "+x);return;}ppView=x;renderPP();window.scrollTo({top:0,behavior:"smooth"});});
   const f=el("ppFields");f.closest("details").hidden=!P.fields.length;f.innerHTML=P.fields.map(([k,n,opt])=>opt?`<div class="pp-chips"><span>${n}</span><div>${opt.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" class="${String((s.t||{})[k]??"")===v?"on":""}">${l}</button>`).join("")}</div></div>`:`<label><span>${n}</span><input type="number" inputmode="numeric" min="0" data-k="${k}" value="${(s.t||{})[k]??""}"></label>`).join("");
@@ -6839,7 +6840,7 @@ function renderSched(boxId,total,planFn,s,today,onPick){const box=el(boxId);if(!
     const isRest=q.type==="rest"||q.type==="stretch";
     if(isRest&&!info){const r=document.createElement("button");r.type="button";r.className="sch-rest";
       r.innerHTML=`<span></span>`;r.firstChild.textContent=date+(s.start?" · день "+d:"")+" · "+(q.type==="stretch"?"Растяжка":"Рекомендуемый отдых");r.onclick=()=>onPick(d,null);box.appendChild(r);continue;}
-    const missed=s.start&&!info&&d<today;const isToday=s.start&&d===today;
+    const missed=s.start&&!info&&(d<today||!!(s.sk||{})[d]);const isToday=s.start&&d===today;
     const c=document.createElement("button");c.type="button";c.className="sch-card"+(info?" ok":"")+(missed?" miss":"")+(isToday?" now":"");
     const ring=info?ringHTML(info.p):missed?`<span class="ring miss"><b>✕</b></span>`:`<span class="ring empty"><b>${d}</b></span>`;
     const st=info?(info.p==null?"✓ Выполнено":"✓ Сохранённые результаты · нажми для просмотра"):missed?"Пропущено":isToday?"Сегодня":(q.w?q.w.fmt:(q.text||"").slice(0,60));
@@ -6872,9 +6873,9 @@ function ppArchive(id){const P=PP[id],s=ppGet(id);const r=parRecord("pp",id,P.ti
   if(r){const a=parGet();a.push(r);parSet(a);}
   const nx=PNEXT[id];if(nx)Object.keys(nx).forEach(f=>{const v=t.t[nx[f]];if(v!=null&&v!==""){msg+=" Новый старт: "+v+" (финальный тест).";t.t[f]=+v;}});
   const keep=new Set(P.fields.map(f=>f[0]));Object.keys(t.t||{}).forEach(k=>{if(!keep.has(k))delete t.t[k];});
-  t.start=null;t.done={};ppSave(id,t);ppView=null;return r?("Цикл сохранён в аналитику."+msg):"Программа сброшена";}
+  t.start=null;t.done={};delete t.sk;ppSave(id,t);ppView=null;return r?("Цикл сохранён в аналитику."+msg):"Программа сброшена";}
 function skArchive(){const s=skGet();const r=parRecord("sotka","sotka","Выживший · 100 дней",s,100);if(r){const a=parGet();a.push(r);parSet(a);}
-  const t=skGet();t.start=null;t.done={};skView=null;skSave(t);return r?"Цикл «Выжившего» сохранён в аналитику":"«Выживший» сброшен";}
+  const t=skGet();t.start=null;t.done={};delete t.sk;skView=null;skSave(t);return r?"Цикл «Выжившего» сохранён в аналитику":"«Выживший» сброшен";}
 function renderPar(){const box=el("parList");if(!box)return;const a=parGet().slice().reverse();el("parCard").hidden=!a.length;box.innerHTML="";
   a.forEach(r=>{const c=document.createElement("div");c.className="par-row";
     c.innerHTML=`${ringHTML(r.avg)}<div class="sch-t"><small>${fmtD(r.start)} — ${fmtD(r.end)}</small><b></b><i>Выполнено ${r.done} / ${r.total} ${r.unit||"дн."}${r.avg!=null?" · среднее "+r.avg+"%":""}</i><small class="par-v"></small></div>`;
@@ -7383,7 +7384,8 @@ function mpDD(iso){return iso?fmtDate(iso):"";}
 function cfProg(){const p=cfGet().prog;return p&&p.lvl?p:null;}
 function cfProgList(p){return CFW.filter(d=>cfCatOf(d)===p.lvl);}
 function cfProgDone(p){const ids=new Set(cfProgList(p).map(d=>d.id));return cfGet().res.filter(r=>(r.ts||0)>=p.ts&&ids.has(r.wod));}
-function cfProgNext(p){const list=cfProgList(p),done=new Set(cfProgDone(p).map(r=>r.wod));return list.find(d=>!done.has(d.id))||null;}
+function cfProgNext(p){const list=cfProgList(p),done=new Set(cfProgDone(p).map(r=>r.wod)),sk=p.skip||[];return list.find(d=>!done.has(d.id)&&!sk.includes(d.id))||null;}
+function cfSkN(p){const done=new Set(cfProgDone(p).map(r=>r.wod));return cfProgList(p).filter(d=>(p.skip||[]).includes(d.id)&&!done.has(d.id)).length;}
 function cfProgStart(lvl,per,round){const s=cfGet();s.prog={lvl,ts:Date.now(),start:localDate(),per:per||(s.prog&&s.prog.per)||3,round:round||1};cfSave(s);toast("Кроссфит «"+CF_CATS.find(c=>c.k===lvl).t+"» — активная программа");}
 /* частота: N тренировок в неделю → пауза между ними */
 const CF_PERS=[2,3,4,5];
@@ -7395,19 +7397,19 @@ function cfProgNextDate(p){const t=localDate(),dn=cfProgDone(p);if(!dn.length)re
   const last=new Date(Math.max(...dn.map(r=>r.ts||0)));last.setDate(last.getDate()+cfProgGap(p));const x=localDate(last);return x<t?t:x;}
 function cfLvlNext(lvl){const o=CF_CATS.map(c=>c.k),i=o.indexOf(lvl);return i>=0&&i<o.length-1?o[i+1]:null;}
 function cfProgArch(p,verdict){const c=CF_CATS.find(x=>x.k===p.lvl),list=cfProgList(p),dn=cfProgDone(p);
-  mpArch({kind:"cf",prog:"cf:"+p.lvl,title:"Кроссфит · "+c.t+(p.round>1?" · круг "+p.round:""),start:p.start,total:list.length,done:cfProgUniq(p),unit:"компл.",verdict:verdict+" Тренировок: "+dn.length+", рекордов: "+dn.filter(r=>r.pr).length+"."});}
-function cfProgAgain(){const p=cfProg();if(!p)return;cfProgArch(p,"Круг "+(p.round||1)+" пройден полностью.");const s=cfGet();s.prog=Object.assign({},p,{ts:Date.now(),start:localDate(),round:(p.round||1)+1});cfSave(s);toast("Круг "+s.prog.round+": цель — побить свои рекорды");}
-function cfProgUp(){const p=cfProg();if(!p)return;const nx=cfLvlNext(p.lvl);if(!nx)return;cfProgArch(p,"Уровень пройден полностью — переход на «"+CF_CATS.find(c=>c.k===nx).t+"».");cfProgStart(nx,p.per,1);}
+  mpArch({kind:"cf",prog:"cf:"+p.lvl,title:"Кроссфит · "+c.t+(p.round>1?" · круг "+p.round:""),start:p.start,total:list.length,done:cfProgUniq(p),unit:"компл.",verdict:verdict+(cfSkN(p)?" Пропущено комплексов: "+cfSkN(p)+".":"")+" Тренировок: "+dn.length+", рекордов: "+dn.filter(r=>r.pr).length+"."});}
+function cfProgAgain(){const p=cfProg();if(!p)return;cfProgArch(p,"Круг "+(p.round||1)+" пройден"+(cfSkN(p)?".":" полностью."));const s=cfGet();s.prog=Object.assign({},p,{ts:Date.now(),start:localDate(),round:(p.round||1)+1});delete s.prog.skip;cfSave(s);toast("Круг "+s.prog.round+": цель — побить свои рекорды");}
+function cfProgUp(){const p=cfProg();if(!p)return;const nx=cfLvlNext(p.lvl);if(!nx)return;cfProgArch(p,"Уровень пройден"+(cfSkN(p)?"":" полностью")+" — переход на «"+CF_CATS.find(c=>c.k===nx).t+"».");cfProgStart(nx,p.per,1);}
 /* все активные программы */
 function mpList(){const out=[];
   try{const P=g2Active();if(P){const S=G2S[P.stage],st=P.st[P.stage],nd=g2NextDate(P);const tot=G2S.reduce((s,x)=>s+(x.n||0),0),tr=P.recs.filter(r=>r.kind==="train").length;
     out.push({k:"gvt2",t:"German Volume Training",s:"Этап "+S.k+" · "+S.name+(st.setup?" · "+g2NumTxt(S,st.pos+1):" · введи стартовые веса"),next:nd,start:P.start,
       open:()=>show("gvt"),fin:()=>{const v=g2Store(),X=v.progs.find(x=>x.id===P.id);X.status="done";X.early=true;X.doneAt=g2Now();X.updatedAt=g2Now();v.activeId=null;g2Save(v);
         mpArch({kind:"gvt2",prog:"gvt2",title:"German Volume Training",start:(P.start||"").slice(0,10),total:tot,done:tr,unit:"зан.",verdict:"Завершена досрочно на этапе "+S.k+" ("+S.name+")."});}});}}catch(e){}
-  try{const s=skGet();if(s.start){const d=skToday(s);out.push({k:"sotka",t:"Выживший · 100 дней",s:"День "+d+" из 100 · выполнено "+Object.keys(s.done||{}).length,next:(s.done||{})[d]?null:localDate(),start:s.start,
+  try{const s=skGet();if(s.start){const d=skToday(s);out.push({k:"sotka",t:"Выживший · 100 дней",s:"День "+d+" из 100 · выполнено "+Object.keys(s.done||{}).length,next:(s.done||{})[d]||(s.sk||{})[d]?null:localDate(),start:s.start,
     open:()=>{skView=null;renderSotka();show("sotka");},fin:()=>skArchive()});}}catch(e){}
   try{const all=ppAll();Object.keys(all).forEach(id=>{const s=all[id],P=PP[id];if(!P||!s||!s.start)return;const d=ppToday(s,P.total);
-    out.push({k:"pp:"+id,t:P.title,s:"День "+d+" из "+P.total+" · выполнено "+Object.keys(s.done||{}).length,next:(s.done||{})[d]?null:localDate(),start:s.start,open:()=>openPP(id),fin:()=>ppArchive(id)});});}catch(e){}
+    out.push({k:"pp:"+id,t:P.title,s:"День "+d+" из "+P.total+" · выполнено "+Object.keys(s.done||{}).length,next:(s.done||{})[d]||(s.sk||{})[d]?null:localDate(),start:s.start,open:()=>openPP(id),fin:()=>ppArchive(id)});});}catch(e){}
   try{const s=rrGet();if(s.sessions>0)out.push({k:"rr",t:"Похороны лени · всё тело",s:"Тренировок: "+s.sessions,start:s.start||"",
     open:()=>{renderRR();show("rr");},fin:()=>{mpArch({kind:"rr",prog:"rr",title:"Похороны лени · всё тело",start:s.start||"",total:s.sessions,done:s.sessions,unit:"трен.",verdict:"Завершена вручную. Ступени упражнений сброшены к началу."});try{localStorage.removeItem(RRK);}catch(e){}cloudPush();}});}catch(e){}
   try{const s=hcGet();if(s.sessions>0)out.push({k:"hc",t:"Здравствуй, пол! · лестницы",s:"Тренировок: "+s.sessions+" · следующая "+(s.next||"A"),start:s.start||"",
@@ -7417,7 +7419,7 @@ function mpList(){const out=[];
     out.push({k:"cf",t:"Кроссфит · "+c.t,s:(rd>1?"Круг "+rd+" · ":"")+cfProgUniq(p)+" из "+L.length+" комплексов · "+cfProgPer(p)+" р/нед"+(nx?" · следующий: "+nx.name:" · круг пройден — выбери, что дальше"),next:nx?cfProgNextDate(p):null,start:p.start,
       open:()=>cfOpenCat(p.lvl),fin:()=>{cfProgArch(p,nx?"Завершена досрочно.":"Круг пройден.");const s=cfGet();s.prog=null;cfSave(s);}});}}catch(e){}
   try{auPlanActive().forEach(p=>{const n=auPos(p),nn=auPlanNext(p),tot=auTotal(p);
-    out.push({k:"au:"+p.id,t:p.name,s:nn?p.weeks[nn.w].days[nn.d].name+" · тренировка "+(n+1)+(tot?" из "+tot:""):"Все тренировки сделаны — заверши программу",next:nn?auPlanDate(p):null,start:auSt().act[p.id].start,
+    out.push({k:"au:"+p.id,t:p.name,s:nn?p.weeks[nn.w].days[nn.d].name+" · тренировка "+(n+1)+(tot?" из "+tot:""):auSkN(p)?"План пройден — заверши программу":"Все тренировки сделаны — заверши программу",next:nn?auPlanDate(p):null,start:auSt().act[p.id].start,
       open:()=>{authOpen(p);},fin:()=>auPlanEnd(p,!!nn)});});}catch(e){}
   return out;}
 function mpFinish(k){const it=mpList().find(x=>x.k===k);if(!it)return;it.fin();toast("«"+it.t+"» завершена досрочно — итог в «Прогрессе»");renderDashActive();if(typeof renderPar==="function")renderPar();}
@@ -7543,10 +7545,10 @@ function mpEndBtn(k,label){const b=document.createElement("button");b.type="butt
   if(p&&p.lvl===k){const dn=cfProgDone(p),nx=cfProgNext(p),L=cfProgList(p),u=cfProgUniq(p),rd=p.round||1,nd=cfProgNextDate(p),up=cfLvlNext(k);
     box.innerHTML=`<b>Активная программа${rd>1?" · круг "+rd:""} · с ${mpDD(p.start)}</b>
       <div class="gvt-bar"><i style="width:${Math.round(u/Math.max(1,L.length)*100)}%"></i></div>
-      <p class="cf-sub">Сделано ${u} из ${L.length} комплексов · рекордов: ${dn.filter(r=>r.pr).length}. Порядок — сверху вниз по списку; можно делать и вразнобой, сделанный засчитается.</p>
+      <p class="cf-sub">Сделано ${u} из ${L.length} комплексов${cfSkN(p)?" · пропущено: "+cfSkN(p):""} · рекордов: ${dn.filter(r=>r.pr).length}. Порядок — сверху вниз по списку; можно делать и вразнобой, сделанный засчитается.</p>
       ${perChips(cfProgPer(p))}
-      ${nx?`<p class="cf-sub"><b>Следующая тренировка — ${nd<=localDate()?"сегодня":mpDD(nd)}</b></p><button type="button" class="btn" id="mpCfNext">Следующий: ${nx.name}</button>`
-        :`<p class="cf-sub"><b>Круг пройден — все ${L.length} комплексов сделаны 🎉</b> ${up?"Можно переходить на «"+CF_CATS.find(c=>c.k===up).t+"» или пройти ещё круг и побить свои рекорды.":"Это высший уровень — дальше круги на рекорды."}</p>
+      ${nx?`<p class="cf-sub"><b>Следующая тренировка — ${nd<=localDate()?"сегодня":mpDD(nd)}</b></p><button type="button" class="btn" id="mpCfNext">Следующий: ${nx.name}</button><div data-skip="cf"></div>`
+        :`<p class="cf-sub"><b>${cfSkN(p)?"Круг пройден: сделано "+u+" из "+L.length+", пропущено "+cfSkN(p):"Круг пройден — все "+L.length+" комплексов сделаны 🎉"}</b> ${up?"Можно переходить на «"+CF_CATS.find(c=>c.k===up).t+"» или пройти ещё круг и побить свои рекорды.":"Это высший уровень — дальше круги на рекорды."}</p>
          ${up?`<button type="button" class="btn" id="mpCfUp">Перейти на «${CF_CATS.find(c=>c.k===up).t}» ›</button>`:""}<button type="button" class="btn${up?" btn-alt":""}" id="mpCfAgain">Ещё круг на рекорды</button>`}`;
     w.prepend(box);if(nx)el("mpCfNext").onclick=()=>openWod(nx,cfVariants(nx)[0]);
     if(el("mpCfUp"))el("mpCfUp").onclick=()=>{cfProgUp();const q=cfProg();if(q){CF_CUR_CAT=q.lvl;}cfRenderCat();try{renderDashActive();}catch(e){}};
@@ -9771,7 +9773,9 @@ function mergeMy(a,b){a=a&&a.progs?a:{progs:[]};b=b&&b.progs?b:{progs:[]};const 
   const newer=(a.updatedAt||"")>=(b.updatedAt||"")?a:b;return {progs:Object.values(m),act:newer.act||null,updatedAt:newer.updatedAt};}
 const MY_SEC=[["body","Бодибилдинг"],["pwr","Пауэрлифтинг"],["street","Стритлифтинг"]];
 function myCount(id){return safe.get().filter(h=>h&&h.my&&h.my.id===id).length;}
-function myNextDay(p){const H=safe.get().filter(h=>h&&h.my&&h.my.id===p.id);const L=H[H.length-1];return L?((L.my.d|0)+1)%p.days.length:0;}
+function myNextDay(p){const H=safe.get().filter(h=>h&&h.my&&h.my.id===p.id);const L=H[H.length-1];return ((L?(L.my.d|0)+1:0)+mySkN(p,H.length))%p.days.length;}
+/* пропуски после последней сделанной тренировки: c — сколько было сделано к моменту пропуска */
+function mySkN(p,n){return p.sk&&p.sk.c===n?p.sk.n||0:0;}
 function myWork(p,di){const d=p.days[di];return {name:d.name||"День "+(di+1),focus:p.name+" · моя программа",sec:p.sec||"body",my:{id:p.id,d:di},
   ex:d.ex.map(x=>{const lo=+x.lo||8,hi=Math.max(lo,+x.hi||lo),rg=lo===hi?String(lo):lo+"–"+hi;return [x.n,Math.max(1,+x.sets||3),rg,x.bw?0:null,undefined,rg+" повт."+(x.bw?"":" Сделал верх диапазона во всех подходах — в следующий раз +2,5 кг."),+x.rest||90];})};}
 function myGo(p,di){startWorkout(myWork(p,di),false);}
@@ -9783,7 +9787,7 @@ function renderMy(){const w=el("myBody");if(!w)return;if(MY_ED){myEditor();retur
   L.forEach(p=>{const act=v.act===p.id,nx=myNextDay(p);h+=`<div class="card my-p" data-id="${p.id}"><div class="my-h"><h3></h3>${act?`<span class="an-d up">активная</span>`:""}</div>
     <p class="gvt-note" style="margin:0 0 8px">${(MY_SEC.find(s=>s[0]===p.sec)||MY_SEC[0])[1]} · ${p.days.length} ${plural(p.days.length,"день","дня","дней")} · ${p.pw||3} трен./нед. · выполнено: ${myCount(p.id)}</p>
     <div class="stack">${p.days.map((d,i)=>`<button type="button" class="disc${i===nx?" next":""}" data-d="${i}"><span><span class="my-dn"></span><small class="disc-sub">${d.ex.length} упр.${i===nx?" · следующая":""}</small></span><span class="go">›</span></button>`).join("")}</div>
-    <div class="my-act"><button class="tm-mini" type="button" data-a="act">${act?"Убрать из «Сегодня»":"Сделать активной"}</button><button class="tm-mini" type="button" data-a="ed">Изменить</button><button class="tm-mini" type="button" data-a="del">Удалить</button></div></div>`;});
+    <div class="my-act">${p.days.length>1?`<span data-skip="my:${p.id}"></span>`:""}<button class="tm-mini" type="button" data-a="act">${act?"Убрать из «Сегодня»":"Сделать активной"}</button><button class="tm-mini" type="button" data-a="ed">Изменить</button><button class="tm-mini" type="button" data-a="del">Удалить</button></div></div>`;});
   w.innerHTML=h;
   w.querySelectorAll(".my-p").forEach(c=>{const p=L.find(x=>x.id===c.dataset.id);c.querySelector("h3").textContent=p.name;
     c.querySelectorAll(".my-dn").forEach((s,i)=>s.textContent=p.days[i].name||"День "+(i+1));
@@ -11073,7 +11077,14 @@ function auSeq(p){if(p._seq)return p._seq;let q=[];
   p._seq=q;return q;}
 function auTotal(p){if(!p.plan)return p.total;if(p.cyc)return null;if(p.pick)return p.total;return auSeq(p).reduce((a,x)=>a+x[1],0);}
 function auAct(p){const a=auSt().act;return a&&a[p.id]?a[p.id]:null;}
-function auPos(p){const a=auAct(p);return Math.max(0,auCount(p.id)-((a&&a.base)||0));}
+/* позиция в плане = сделанные тренировки + пропущенные (act.sk); в историю пропуск не пишется */
+function auReal(p){const a=auAct(p);return Math.max(0,auCount(p.id)-((a&&a.base)||0));}
+function auSkN(p){const a=auAct(p);return a&&Array.isArray(a.sk)?a.sk.length:0;}
+function auPos(p){return auReal(p)+auSkN(p);}
+/* две копии: берём более новую, пропуски одного и того же прохода объединяем */
+function auMerge(a,b){const n=JSON.parse(JSON.stringify((b.updatedAt||0)>(a.updatedAt||0)?b:a));
+  Object.keys(n.act||{}).forEach(id=>{const x=(a.act||{})[id],y=(b.act||{})[id];if(!x||!y||x.start!==y.start||(x.base||0)!==(y.base||0)||!(x.sk||y.sk))return;
+    const m={};[...(x.sk||[]),...(y.sk||[])].forEach(q=>{if(q&&q.at)m[q.at]=q;});n.act[id].sk=Object.values(m).sort((p,q)=>p.at-q.at);});return n;}
 function auDayIdx(p,t,j){return p.ord?p.ord(t,j):j%p.weeks[t].days.length;}
 function auPlanNext(p){if(p.rebuild&&!p.weeks)p.rebuild();const k=auPos(p);
   if(p.cyc||p.pick){const tot=auTotal(p);if(tot!=null&&k>=tot)return null;const t=authWeek(p);return {w:t,d:auDayIdx(p,t,k),k:k};}
@@ -11086,8 +11097,8 @@ function auPlanStart(p,n){if(p.rebuild)p.rebuild();const w=p.weeks[n.w],d=w.days
   startWorkout({name:d.name,focus:p.name+" · "+w.name,ex:d.ex,sec:p.sec||"body",rest:d.rest||w.rest||p.rest,au:{id:p.id,w:n.w},planR:d.planR?1:0,fixed:p.sec==="pwr"?1:0,wPlan:p.rebuild?1:0},!!p.computed);}
 function auAll(){const L=[];try{L.push(FBN_PROG,CF_PROG,...AUTH,...Object.values(EXT_PROGS),BP_BEG,BP_ADV,FAL_PROG);}catch(e){}try{L.push(...AU_EXTRA);}catch(e){}return L.filter(p=>p&&p.id);}
 function auPlanActive(){const v=auSt(),out=[];auAll().forEach(p=>{if(p.plan&&v.act&&v.act[p.id])out.push(p);});return out;}
-function auPlanEnd(p,early){const v=auSt(),a=(v.act||{})[p.id];if(!a)return;const n=auPos(p),tot=auTotal(p);
-  mpArch({kind:"au",prog:"au:"+p.id,title:p.name,start:a.start||"",total:tot||n,done:tot?Math.min(n,tot):n,unit:"трен.",verdict:tot?(early?"Завершена досрочно: "+n+" из "+tot+" тренировок.":"Пройдена полностью: "+n+" тренировок."):"Завершена: "+n+" тренировок."});
+function auPlanEnd(p,early){const v=auSt(),a=(v.act||{})[p.id];if(!a)return;const n=auReal(p),sk=auSkN(p),tot=auTotal(p),skT=sk?" Пропущено: "+sk+".":"";
+  mpArch({kind:"au",prog:"au:"+p.id,title:p.name,start:a.start||"",total:tot||n,done:tot?Math.min(n,tot):n,unit:"трен.",verdict:(tot?(early?"Завершена досрочно: "+n+" из "+tot+" тренировок.":(sk?"План пройден: ":"Пройдена полностью: ")+n+" тренировок."):"Завершена: "+n+" тренировок.")+skT});
   delete v.act[p.id];if(!early)v.done[p.id]=Date.now();auSave(v);}
 function authRender(p){const wi=authWeek(p),W=p.weeks[wi];const w=el("bodyDays");w.innerHTML="";
   {const st=auSt(),actd=!!(p.plan&&st.act&&st.act[p.id]),tot=auTotal(p),n=actd?auPos(p):auCount(p.id),dn=auDone(p),nx=auNext(p),pc=tot?Math.min(100,Math.round(n/tot*100)):0,c=document.createElement("div");c.className="card au-prog";
@@ -11106,7 +11117,7 @@ function authRender(p){const wi=authWeek(p),W=p.weeks[wi];const w=el("bodyDays")
        pb.innerHTML=`<small>Следующая тренировка · ${dt<=localDate()?"сегодня":mpDD(dt)}</small><button class="btn au-go" type="button"></button>`;
        pb.querySelector("button").textContent=D2.name+" ›";pb.querySelector("button").onclick=()=>auPlanStart(p,nn);
        pb.appendChild(mpEndBtn("au:"+p.id));}
-     else if(act&&!nn){pb.innerHTML=`<small>Все ${tot} тренировок сделаны — программа пройдена</small><button class="btn au-fin" type="button">Завершить и сохранить итог</button>`;
+     else if(act&&!nn){pb.innerHTML=`<small>${auSkN(p)?"План пройден: сделано "+auReal(p)+" из "+tot+", пропущено "+auSkN(p):"Все "+tot+" тренировок сделаны — программа пройдена"}</small><button class="btn au-fin" type="button">Завершить и сохранить итог</button>`;
        pb.querySelector("button").onclick=()=>{auPlanEnd(p,false);authRender(p);try{renderDashActive();}catch(e){}toast("Программа пройдена — итог в «Прогрессе»");};}
      if(pb.innerHTML)c.appendChild(pb);}}
   const box=document.createElement("div");box.className="au-weeks";
@@ -11217,7 +11228,7 @@ function owRest(p,m){const L=auPlanLast(p),k=L&&/(LIGHT|MEDIUM|HEAVY)$/.exec(L.n
 function owRender(p){const w=el("bodyDays");w.innerHTML="";const st=auSt(),act=!!(st.act&&st.act[p.id]),pos=act?auPos(p):0,cyc=Math.floor(pos/12)+1,num=pos%12,D=OW_DAYS[num],m=OW_M[Math.floor(num/4)];
   const card=document.createElement("div");card.className="card au-prog";card.id="owCard";
   card.innerHTML=`<div class="au-pr-h"><b>Цикл ${cyc} · тренировка ${num+1} из 12</b><span class="num">циклов: ${Math.floor(pos/12)}</span></div><div class="au-bar"><i style="width:${Math.round(num/12*100)}%"></i></div>
-    <p class="au-note" style="margin:0">${D.name} · ${m.reps} повторов · всего тренировок: ${pos}<br>${owRest(p,m)}</p><div class="au-plan"></div>`;
+    <p class="au-note" style="margin:0">${D.name} · ${m.reps} повторов · всего тренировок: ${act?auReal(p):0}${act&&auSkN(p)?" · пропущено: "+auSkN(p):""}<br>${owRest(p,m)}</p><div class="au-plan"></div>`;
   w.appendChild(card);const pb=card.querySelector(".au-plan");
   if(!act){const had=auCount(p.id);
     pb.innerHTML=`<button class="btn au-start" type="button">Начать программу</button>${had?`<button class="btn btn-alt au-cont" type="button">Продолжить: уже сделано ${had}</button>`:""}`;
@@ -11403,7 +11414,7 @@ async function cloudInit(){
       const d=snap.data();
       try{if(d.an)localStorage.setItem(ANK,JSON.stringify(anMerge(anSt(),d.an)));}catch(e){}
       try{if(d.water)localStorage.setItem(WTK,JSON.stringify(wtMerge(wtSt(),d.water)));}catch(e){}
-      try{if(d.auprog&&d.auprog.done&&(d.auprog.updatedAt||0)>(auSt().updatedAt||0))localStorage.setItem(AUPK,JSON.stringify(d.auprog));}catch(e){}
+      try{if(d.auprog&&d.auprog.done){const x=auSt(),m=JSON.stringify(auMerge(x,d.auprog));if(m!==JSON.stringify(x))localStorage.setItem(AUPK,m);}}catch(e){}
       try{if(d.draft&&d.draft.program&&d.draft.sets){const L=getDraft(),hs=[...(safe.get()||[]),...(Array.isArray(d.history)?d.history:[])];const fin=hs.some(h=>h&&h.st&&h.st===d.draft.startedAt);
         if(!fin&&(!L||(d.draft.savedAt||0)>(L.savedAt||0)))localStorage.setItem(DRAFTK,JSON.stringify(d.draft));}}catch(e){}
       try{if(d.profile&&typeof d.profile==="object"&&(d.profile.updatedAt||0)>((pfRaw()||{}).updatedAt||0)){localStorage.setItem(PFK,JSON.stringify(d.profile));pfAvatar();}}catch(e){}
@@ -11703,6 +11714,105 @@ document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&curre
   const W=Math.max(0,...(r.w||[]).map(x=>+x||0),...(H.length?H[H.length-1].filter(x=>x&&x.done&&!x.warm).map(x=>+x.w||0):[]));
   if(W>0&&H.length>=2&&bad(H[H.length-1])&&bad(H[H.length-2]))r.why+=" · Два раза подряд не добрал повторы — можно снизить вес на 5–10 % ("+(()=>{const a=wFit(W*.9,e[0],"down");let b=wFit(W*.95,e[0],"down");if(!(b<W))b=a;return a<b?fmtW(a)+"–"+fmtW(b):fmtW(a);})()+" кг). Это совет, вес сам не меняется.";
   }catch(err){}return r;};}
+
+/* ===================== ПРОПУСК ТРЕНИРОВКИ В ПРОГРАММАХ =====================
+   Одна кнопка для всех программ: пропустить ближайшую тренировку и перейти к следующей по плану.
+   Пропуск сдвигает только место в плане. В историю тренировок он не пишется, неудачей не считается: веса, 1ПМ, ТМ, волны и рекорды
+   остаются от последней сделанной тренировки. Перерыв (14+ дней) тоже считается от сделанной.
+   Где хранится: авторские — act[id].sk; 5/3/1, ЛЗ, ТХ, ТА — запись с skipped; GVT 2.0 — st.skp; кроссфит — prog.skip; свои — sk; дни — sk[день]. */
+function skpKey(p){return !p?"":p.au?"au:"+p.au.id:p.g2?"gvt2":p.w5?"w531":p.lz?"lz":p.tx?"tx":p.cj?"cj":p.my?"my:"+p.my.id:p.lw?"lw":"";}
+function skpAu(k){return auAll().find(q=>"au:"+q.id===k)||null;}
+/* ближайшая тренировка программы: n — название, s — её место в плане; null — пропускать нечего */
+function skpNext(k){try{
+  if(k.startsWith("au:")){const p=skpAu(k),x=p&&p.plan&&auAct(p)&&auPlanNext(p);return x?{n:p.weeks[x.w].days[x.d].name,s:x.k+"|"+x.w}:null;}
+  if(k.startsWith("my:")){const p=myList().find(x=>"my:"+x.id===k);if(!p||p.days.length<2)return null;const d=myNextDay(p);return {n:p.days[d].name||"День "+(d+1),s:String(d)};}
+  if(k==="w531"){const c=w5Active(),i=c?w5Next(c):-1;return i>=0?{n:"№"+(i+1)+" · "+w5Sessions(c)[i].lifts.map(l=>W5L[l].s).join(" + "),s:String(i)}:null;}
+  if(k==="lz"){const P=lzActive();if(!P)return null;const st=lzState(P);return {n:LZ_DAY[st.next],s:st.week+st.next};}
+  if(k==="tx"){const P=txActive();if(!P)return null;const st=txState(P);return {n:txDayName(P,st.next),s:st.week+st.next};}
+  if(k==="cj"){const P=cjActive();if(!P)return null;const st=cjState(P);return {n:CJ_DAY[st.next],s:String(st.n)};}
+  if(k==="gvt2"){const P=g2Active(),sl=P&&P.st[P.stage]&&P.st[P.stage].setup?g2NextSlot(P):null;return sl&&sl.kind==="train"?{n:G2S[sl.si].d[sl.day].name,s:sl.si+"|"+(sl.skipTo!=null?sl.skipTo:P.st[sl.si].pos)}:null;}
+  if(k==="cf"){const p=cfProg(),x=p&&cfProgNext(p);return x?{n:x.name,s:x.id}:null;}
+  if(k==="lw"){const a=lwStore().act,x=a&&lwPlan(a);return x?{n:x.name,s:String(a.done)}:null;}
+}catch(e){console.error(e);}return null;}
+/* начатая тренировка этой программы: с отмеченными подходами — не даём пропустить, пустая — просто закрывается */
+function skpBusy(k){const of=w=>!!(w&&w.program&&skpKey(w.program)===k),n=w=>of(w)&&wkDoneN(w)>0;
+  if(n(current)||n(getDraft())){toast("Тренировка этой программы уже идёт — заверши или отложи её");return true;}
+  if(parkList().some(n)){toast("Есть отложенная тренировка этой программы — продолжи или удали её на главной");return true;}
+  if(of(current)){current=null;restStop();clearDraft();}else if(!current&&of(getDraft()))clearDraft();
+  return false;}
+/* сам пропуск; возвращает текст, если перейти некуда */
+function skpDo(k){const now=new Date().toISOString();
+  if(k.startsWith("au:")){const p=skpAu(k),x=auPlanNext(p),v=auSt(),a=v.act[p.id];a.sk=(Array.isArray(a.sk)?a.sk:[]).concat({at:Date.now(),k:x.k,n:p.weeks[x.w].days[x.d].name});auSave(v);
+    const y=auPlanNext(p);if(y&&!p.pick)authSetWeek(p,y.w);return "";}
+  if(k.startsWith("my:")){const v=myStore(),p=v.progs.find(x=>"my:"+x.id===k),c=myCount(p.id);p.sk={c:c,n:(mySkN(p,c)+1)%p.days.length};p.updatedAt=now;mySave(v);return "";}
+  if(k==="w531"){const v=w5Store(),c=w5Active(v),i=w5Next(c);c.recs.push({uid:c.id+"-"+i+"-s"+Date.now().toString(36),s:i,wave:w5Sessions(c)[i].wave,skipped:true,finishedAt:now,updatedAt:now,lifts:{},pr:[],full:false});
+    if(w5Next(c)<0&&!c.completedAt)c.completedAt=now;c.updatedAt=now;w5Save(v);return "";}
+  if(k==="lz"||k==="tx"||k==="cj"){const v={lz:lzStore,tx:txStore,cj:cjStore}[k](),P={lz:lzActive,tx:txActive,cj:cjActive}[k](v),st={lz:lzState,tx:txState,cj:cjState}[k](P);
+    P.recs.push(Object.assign({uid:P.id+"-s"+Date.now().toString(36),kind:st.next,week:st.week,skipped:true,finishedAt:now,updatedAt:now},k==="cj"?{cycle:st.cycle,me:null}:{lifts:{}}));
+    P.updatedAt=now;({lz:lzSave,tx:txSave,cj:cjSave})[k](v);return "";}
+  if(k==="gvt2"){const v=g2Store(),P=g2Active(v),sl=g2NextSlot(P),st=P.st[sl.si],p0=st.pos;st.pos=(sl.skipTo!=null?sl.skipTo:st.pos)+1;
+    /* этапы IV–V: волна пропуском не закрывается, день вернётся по кругу; если остался один день — переходить некуда */
+    if(g2Wave(G2S[sl.si])){const y=g2NextSlot(P);if(y&&y.kind==="train"&&y.day===sl.day){st.pos=p0;return "На этом этапе остался только этот день — перейти не к чему";}}
+    st.skp=(st.skp||0)+1;g2Advance(P);g2Save(v);return "";}
+  if(k==="cf"){const s=cfGet(),x=cfProgNext(s.prog);s.prog=Object.assign({},s.prog,{skip:(s.prog.skip||[]).concat(x.id)});cfSave(s);return "";}
+  if(k==="lw"){const v=lwStore(),a=v.act;a.done++;a.sk=(a.sk||0)+1;if(a.done>=a.n){v.hist.push(Object.assign({},a,{end:localDate()}));v.act=null;}lwSave(v);return "";}
+  return "";}
+/* перерисовать экран программы, если он построен */
+function skpDraw(k){try{
+  if(k.startsWith("au:")){if(currentBody&&"au:"+currentBody.id===k)authRender(currentBody);}
+  else if(k.startsWith("my:")){if(!MY_ED)renderMy();}
+  else if(k==="cf")cfRenderCat();
+  else if(k!=="lw")({w531:renderW5,lz:renderLz,tx:renderTx,cj:renderCj,gvt2:g2Render})[k]();
+  }catch(e){console.error(e);}
+  try{renderDashActive();}catch(e){}}
+function skpRun(k,sig,after){const x=skpNext(k);if(!x)return;
+  if(x.s!==sig){skpDraw(k);if(after)after();toast("План обновился — следующая тренировка: «"+x.n+"»");return;}
+  if(skpBusy(k))return;const er=skpDo(k);if(er){toast(er);return;}
+  const y=skpNext(k);skpDraw(k);if(after)after();
+  toast("Пропущено: «"+x.n+"»"+(y?" → дальше «"+y.n+"»":""));}
+/* кнопка с подтверждением вторым нажатием */
+function skpArm(b,label,fn){b.type="button";b.className="tm-mini skp-btn";b.textContent=label;let t=null;
+  b.onclick=()=>{if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Нажми ещё раз — пропустить";
+      t=setTimeout(()=>{b.classList.remove("arm");b.textContent=label;},4000);return;}
+    clearTimeout(t);b.classList.remove("arm");b.textContent=label;fn();};return b;}
+function skpBtn(k,after){const x=skpNext(k);if(!x)return null;const b=skpArm(document.createElement("button"),"Пропустить «"+x.n+"» ›",()=>skpRun(k,x.s,after));
+  b.id=after?"daySkipB":{lz:"lzSkip",cj:"cjSkip",tx:"txSkip",w531:"w5Skip",gvt2:"gvtSkip",cf:"cfSkip"}[k]||"auSkip";if(k.startsWith("my:"))b.removeAttribute("id");return b;}
+function skpFill(root){if(!root)return;root.querySelectorAll("[data-skip]").forEach(d=>{if(d.firstChild)return;const b=skpBtn(d.dataset.skip);if(b){if(d.tagName==="DIV")d.classList.add("skp-box");d.appendChild(b);}});}
+{const wrap=(f,id)=>function(){const r=f.apply(this,arguments);try{skpFill(el(id));}catch(e){console.error(e);}return r;};
+ renderW5=wrap(renderW5,"w5Body");renderLz=wrap(renderLz,"lzBody");renderTx=wrap(renderTx,"txBody");renderCj=wrap(renderCj,"cjBody");g2Render=wrap(g2Render,"gvtBody");cfRenderCat=wrap(cfRenderCat,"cfCatList");renderMy=wrap(renderMy,"myBody");
+ /* авторские программы и «Тёмная Скорбь»: под кнопкой следующей тренировки */
+ const au=f=>function(p){const r=f.apply(this,arguments);try{const g=p&&p.plan&&el("bodyDays").querySelector(".au-plan .au-go");if(g&&!el("bodyDays").querySelector("[data-skip]")){
+    g.insertAdjacentHTML("afterend",`<div data-skip="au:${p.id}"></div>`);
+    if(p.id!=="opwave"&&auSkN(p))g.closest(".au-plan").insertAdjacentHTML("beforebegin",`<p class="au-note" style="margin:0">Сделано: ${auReal(p)} · пропущено: ${auSkN(p)}</p>`);skpFill(el("bodyDays"));}}catch(e){console.error(e);}return r;};
+ owRender=au(owRender);authRender=au(authRender);}
+/* обзор дня: кнопка есть, только если открыта именно ближайшая тренировка активной программы */
+function skpIsNext(p){const k=skpKey(p);if(!k||(isActive(p)&&wkDoneN(current)>0))return "";const x=skpNext(k);if(!x)return "";let ok=false;
+  if(p.au){const q=skpAu(k),n=auPlanNext(q);ok=n.w===p.au.w&&x.n===p.name;}
+  else if(p.my)ok=x.s===String(p.my.d);else if(p.w5)ok=x.s===String(p.w5.s)&&w5Active().id===p.w5.cycleId;
+  else if(p.lz)ok=x.s===p.lz.week+p.lz.kind;else if(p.tx)ok=x.s===p.tx.week+p.tx.kind;else if(p.cj){const st=cjState(cjActive());ok=st.next===p.cj.kind&&st.week===p.cj.week&&st.cycle===p.cj.cycle;}
+  else if(p.g2)ok=x.s===p.g2.stage+"|"+p.g2.pos;else if(p.lw)ok=x.s===String(p.lw.k);
+  return ok?k:"";}
+/* после пропуска в обзоре дня сразу открывается обзор следующей тренировки */
+function skpOpen(k){if(k==="gvt2"){histStack=histStack.filter(x=>x!=="day"&&x!=="gvt");applyScreen("gvt");return;}
+  if(k.startsWith("my:")){const p=myList().find(x=>"my:"+x.id===k);if(p)myGo(p,myNextDay(p));return;}
+  const x=mpList().find(q=>q.k===k);if(x&&skpNext(k)){dashGo(x);return;}
+  dayView=null;histStack=histStack.filter(s=>s!=="day");if(x)x.open();else show("home");}
+{const _rd=renderDay;renderDay=function(){_rd.apply(this,arguments);const d=el("daySkip");if(!d)return;d.innerHTML="";d.hidden=true;
+  try{const k=dayView&&skpIsNext(dayView.p),b=k&&skpBtn(k,()=>skpOpen(k));if(b){d.appendChild(b);d.hidden=false;}}catch(e){console.error(e);}};}
+/* программы по дням («Выживший», стрит-воркаут): день отмечается пропущенным, открывается следующий тренировочный */
+function skpDay(card,s,day,today,total,plan,save){if(!card||!s.start||day<today||(s.done||{})[day])return;const T=x=>["train","turbo","pick"].includes(x.type);if(!T(plan(day)))return;
+  const d=document.createElement("div");d.className="skp-box";card.appendChild(d);
+  if((s.sk||{})[day]){d.innerHTML=`<p class="sk-note" style="margin:0">Тренировка пропущена. Сделать её можно в любой момент.</p>`;return;}
+  let nx=0;for(let i=day+1;i<=total&&!nx;i++){const q=plan(i);if(T(q)||q.type==="test")nx=i;}
+  const b=skpArm(document.createElement("button"),"Пропустить день "+day+" ›",()=>{save(day,nx);toast("День "+day+" пропущен"+(nx?" → дальше день "+nx:""));try{renderDashActive();}catch(e){}});b.id="dSkip";d.appendChild(b);}
+{const _rs=renderSotka;renderSotka=function(){_rs.apply(this,arguments);try{const s=skGet(),t=skToday(s);
+  skpDay(el("skDay"),s,skView||t,t,100,x=>skPlan(x,s),(d,nx)=>{const q=skGet();q.sk=Object.assign({},q.sk,{[d]:Date.now()});skSave(q);if(nx)skView=nx;renderSotka();});}catch(e){console.error(e);}};}
+{const _rp=renderPP;renderPP=function(){_rp.apply(this,arguments);try{const id=ppCur,P=PP[id];if(!P)return;const s=ppGet(id),t=ppToday(s,P.total);
+  skpDay(el("ppDay"),s,ppView||t,t,P.total,x=>P.plan(x,s),(d,nx)=>{const q=ppGet(id);q.sk=Object.assign({},q.sk,{[d]:Date.now()});ppSave(id,q);if(nx)ppView=nx;renderPP();});}catch(e){console.error(e);}};}
+/* «Здравствуй, пол!»: тренировки А и Б чередуются — пропуск переключает на другую, ступени и счётчик не меняются */
+{const _hc=renderHC;renderHC=function(){_hc.apply(this,arguments);try{const g=document.querySelector("#scr-hc .hc-go"),o=el("hcSkip"),n=hcGet().next||"A",m=n==="A"?"B":"A";if(o)o.parentNode.remove();if(!g)return;
+  const d=document.createElement("div");d.className="skp-box";d.style.marginTop="10px";const b=skpArm(document.createElement("button"),"Пропустить тренировку "+n+" ›",()=>{const t=hcGet();t.next=m;hcSave(t);renderHC();toast("Пропущено: тренировка "+n+" → дальше "+m);try{renderDashActive();}catch(e){}});
+  b.id="hcSkip";d.appendChild(b);g.after(d);}catch(e){console.error(e);}};}
 
 /* ===================== ВИДЖЕТ НА ЭКРАН «ДОМОЙ» =====================
    Включается вручную в «Профиле». Приложение кладёт короткую сводку (ближайшая тренировка, вода, питание, неделя)
