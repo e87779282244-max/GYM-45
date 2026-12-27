@@ -2021,7 +2021,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 25.12.2026, 19:47</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 27.12.2026, 20:18</p>
     </div>
   </section>
 
@@ -2876,7 +2876,8 @@ function sbInfo(name){try{
       low:pv?"Снизить уровень: «"+CF_CATS[i-1].t+"»":"",lower:()=>{cfProgArch(p,"Перерыв — уровень снижен.");cfProgStart(pv,p.per,1);CF_CUR_CAT=pv;cfRenderCat();},
       restart:()=>{cfProgArch(p,"Перерыв — уровень начат сначала.");cfProgStart(p.lvl,p.per,1);cfRenderCat();}};}
   if(name==="pp"){const id=ppCur,Q=PP[id];if(!Q)return null;const t=ppGet(id);if(!t.start)return null;const ds=Object.keys(t.done||{}).map(Number).filter(x=>x>0);
-    return {key:"pp:"+id+":"+t.start,last:ds.length?addDays(t.start,Math.max(...ds)-1):t.start,title:Q.title,low:"",
+    return {key:"pp:"+id+":"+t.start,last:ds.length?addDays(t.start,Math.max(...ds)-1):t.start,title:Q.title,
+      low:id==="week7"&&+t.t.lvl>1?"Снизить уровень: «"+W7L[+t.t.lvl-2]+"»":"",lower:()=>{const x=ppGet(id);x.t.lvl=+x.t.lvl-1;ppSave(id,x);renderPP();},
       restart:()=>{toast(ppArchive(id));renderPP();}};}
   if(name==="sotka"){const t=skGet();if(!t.start)return null;const ds=Object.keys(t.done||{}).map(Number).filter(x=>x>0),L=t.lvl||"b",lo={m:"a",a:"b"}[L];
     return {key:"sk:"+t.start,last:ds.length?addDays(t.start,Math.max(...ds)-1):t.start,title:"Выживший · 100 дней",
@@ -6752,6 +6753,30 @@ PP.seal31={title:"Операция «Не сдохни»",author:"Главная
   note:"31 день жёсткой подготовки: много бега, тысячи отжиманий, подтягивания до сотни за день, работа по секундной стрелке. Цель месяца — 1000 отжиманий за день и заметно более быстрый бег.",
   fields:[["lvl","Уровень",[["2","Новичок"],["1","Профи · полный объём"]]]],
   rules:["Каждый день — свой набор заданий, по порядку. Многие дни разбиты на утро и вечер.","Уровень 1 — полный объём (для подготовленных бегунов). Уровень 2 — облегчённый: примерно половина объёма при той же структуре.","Форматы: «каждые N секунд» — старт подхода по секундной стрелке, остаток минуты — отдых; «лесенка 1→18» — 1, 2, 3… повтора с коротким отдыхом.","Тесты: 100 бёрпи на время (6-й и 14-й день), 10 км на время (1-й и 30-й день), 1000 отжиманий (27-й день).","Закаливание и парилка в программу не входят — это отдельный риск, а не тренировка."]};
+/* --- «Неделя на пределе»: недельный план на своём весе, 5 уровней (1 — самый лёгкий) --- */
+/* день недели: [упражнение, подходы, повторы]; планка — секунды. Уровень 5 отличается составом дней, остальные — только числами */
+const W7D=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const W7L=["Самый лёгкий","Лёгкий","Средний","Тяжёлый","Самый тяжёлый"];
+const W7N={pu:["Отжимания от пола","отжимания"],sq:["Приседания","приседания"],pl:["Планка","планка"],pp:["Подтягивания","подтягивания"],bu:["Бёрпи","бёрпи"],lu:["Выпады","выпады"],di:["Отжимания на брусьях","брусья"],cr:["Скручивания","скручивания"],mc:["Скалолаз","скалолаз"],jj:["Прыжки «Джек»","прыжки «Джек»"]};
+const W7=[
+ "pu3x10 sq3x12 pl1x30|pp3x4 bu3x6 lu3x10|pu3x10 di3x6 cr3x15|pp3x4 sq3x12 mc3x15|pu3x10 lu3x10 jj3x20|bu3x6 di3x6 cr3x15|pl1x30 pp3x4 sq3x12",
+ "pu3x12 sq3x15 pl1x45|pp3x5 bu3x8 lu3x12|pu3x12 di3x8 cr3x18|pp3x5 sq3x15 mc3x20|pu3x12 lu3x12 jj3x25|bu3x8 di3x8 cr3x18|pl1x45 pp3x5 sq3x15",
+ "pu4x12 sq3x15 pl1x45|pp3x6 bu3x10 lu3x12|pu4x12 di3x8 cr3x20|pp3x6 sq3x15 mc3x25|pu4x12 lu3x12 jj3x30|bu3x10 di3x8 cr3x20|pl1x45 pp3x6 sq3x15",
+ "pu4x15 sq3x20 pl1x60|pp3x8 bu3x12 lu3x15|pu4x15 di3x10 cr3x25|pp3x8 sq3x20 mc3x40|pu4x15 lu3x15 jj3x40|bu3x12 di3x10 cr3x25|pl1x60 pp3x6 sq3x20",
+ "pu4x15 sq3x20 pl1x60|pp3x8 bu3x12 mc3x30|pu4x15 lu3x15 cr3x25|pp4x8 di3x10 jj3x40|pu4x15 sq3x20 mc3x30|bu3x12 lu3x15 cr3x25|pl1x60 pp3x8 jj3x40"
+].map(l=>l.split("|").map(d=>d.split(" ").map(x=>{const m=x.match(/^([a-z]+)(\d)x(\d+)$/);return [m[1],+m[2],+m[3]];})));
+/* день программы привязан к настоящему дню недели: начал в среду — первой будет тренировка среды */
+function w7Plan(day,s){const lv=Math.max(1,Math.min(5,+((s.t||{}).lvl)||1)),wk=Math.ceil(day/7),dw=(new Date(s.start||localDate()).getUTCDay()+6+day-1)%7;
+  const L=W7[lv-1][dw],circ=[],heads=[],vol=(k,r)=>k==="pl"?r+" с":String(r);
+  L.forEach(([k,n,r])=>{for(let i=1;i<=n;i++){circ.push([[W7N[k][0],vol(k,r)]]);heads.push(n>1?"Подход "+i+" из "+n:"Один подход");}});
+  return {day,week:wk,block:"Неделя "+wk,type:"train",title:W7D[dw]+" · "+L.map(x=>W7N[x[0]][1]).join(", "),notes:["Уровень "+lv+" · "+W7L[lv-1]],
+    w:{name:"Неделя на пределе · ур. "+lv+" · "+W7D[dw].toLowerCase(),lvl:"Прогрессия",fmt:circ.length+" подходов · 3 упражнения · уровень "+lv,circles:circ.length,unit:"подход",pp:"week7",ppDay:day,
+      desc:"Сначала все подходы одного упражнения, потом следующее. После каждого подхода нажимай +1. Не выходит число повторов — добери его с короткой паузой или выбери уровень ниже. Боль в суставах — стоп.",
+      circ,show:L.map(([k,n,r])=>[W7N[k][0],n>1?n+" × "+vol(k,r):vol(k,r)]),circHead:i=>heads[i],rest:"Отдых — сколько нужно, обычно 60–90 с"}};}
+PP.week7={title:"Неделя на пределе · челлендж",author:"7 дней на своём весе · 5 уровней",total:28,plan:w7Plan,
+  note:"Неделя на своём весе: семь дней, каждый день три упражнения. Турник, брусья и пол — больше ничего не нужно. Неделя повторяется четыре раза, уровень выбираешь сам.",
+  fields:[["lvl","Уровень",W7L.map((n,i)=>[String(i+1),(i+1)+" · "+n])]],
+  rules:["Уровень выбирай по подтягиваниям в одном подходе: 4 — первый, 5 — второй, 6 — третий, 8 — четвёртый. Пятый — те же 8, но подтягиваний за неделю больше.","Тренировка соответствует дню недели: начал в среду — первой будет среда.","Уровень можно сменить в любой день: сделанные тренировки останутся.","Выпады — повторы на каждую ногу. Скалолаз («альпинист») — считай каждую смену ног.","Выходного в плане нет. Чувствуешь, что не восстановился, — нажми «Пропустить день», это не ошибка.","Четыре недели на уровне даются легко — заверши цикл и начни следующий уровень."]};
 /* --- Путь «Подтягивания: с нуля до 25» --- */
 const PU_ST=[{id:"lh",lo:0,hi:4,lbl:"0–4 раза"},{id:"fighter",lo:5,hi:11,lbl:"5–11 раз"},{id:"armstrong",lo:12,hi:999,lbl:"12 и больше"}];
 function puStage(m){if(m==null||m==="")return null;m=+m;return PU_ST.find(x=>m>=x.lo&&m<=x.hi).id;}
@@ -6907,7 +6932,7 @@ function renderSw(){const w=el("swList");w.innerHTML="";
    pp("push100",1);add(1,"Похороны лени","Сегодня хоронят отговорки · всё тело, 3 раза в неделю",()=>{renderRR();show("rr");});
    pp("dips150",2);add(2,"Выживший · 100 дней воркаута",sk.start?"Дошёл до конца? Уже победа! · сейчас день "+skToday(sk)+" из 100":"Дошёл до конца? Уже победа! · 100 дней, 3 блока",()=>{skView=null;renderSotka();show("sotka");});
    pp("bb12",2);add(2,"Здравствуй, пол!","Упал, отжался, повторил · 5 лестниц от лёгкого к мастерскому",()=>{renderHC();show("hc");});
-   pp("seal",3);add(3,"Пять кругов ада","Данте бы отказался от шестого · круги и лесенки · "+HFK.length+" программ",()=>{renderHfk();show("hfk");});
+   pp("week7",2);pp("seal",3);add(3,"Пять кругов ада","Данте бы отказался от шестого · круги и лесенки · "+HFK.length+" программ",()=>{renderHfk();show("hfk");});
    pp("seal31",4);
    lblHead(w,"Программы","от простой к сложной · звёзды — сложность");L.forEach(([l,f])=>w.appendChild(f()));
    const g2=document.createElement("div");g2.className="sw-group";g2.textContent="Отдельные комплексы";w.appendChild(g2);
