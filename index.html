@@ -2021,7 +2021,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 28.12.2026, 07:44</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 28.12.2026, 07:45</p>
     </div>
   </section>
 
@@ -6787,7 +6787,7 @@ const W7SUB={};Object.values(W7E).forEach(d=>d.forEach(x=>{if(x[3])W7SUB[x[0]]=x
 function w7Age(base,dw,a){const [nm,days,rd]=W7A[a];
   if(dw===6)return Object.assign(base,{type:"rest",title:"Воскресенье · выходной",text:"В планах по возрасту шесть тренировок в неделю, воскресенье — отдых."});
   const L=W7E[days[dw]],tips=L.filter(x=>x[2]);
-  return Object.assign(base,{type:"train",title:W7D[dw]+" · "+L.slice(0,3).map((x,i)=>i&&!/^«/.test(x[0])?x[0][0].toLowerCase()+x[0].slice(1):x[0]).join(", ")+" и ещё 5",notes:["План по возрасту · "+nm],
+  return Object.assign(base,{type:"train",title:W7D[dw]+" · "+L.slice(0,3).map(x=>x[0].replace(/ \(.*\)$/,"").toLowerCase()).join(", ")+" и ещё 5",notes:["План по возрасту · "+nm],
     w:{name:"Неделя на пределе · "+nm+" · "+W7D[dw].toLowerCase(),lvl:"Прогрессия",fmt:rd+" "+plU(rd,"круг")+" · 8 упражнений · "+nm,circles:rd,circleChoices:[2,3,4],unit:"круг",pp:"week7",ppDay:base.day,
       desc:"Восемь упражнений подряд — один круг, после круга нажимай +1. Повторы и время — ориентир: тяжело — делай меньше или замени упражнение кнопкой ⇄. Боль в суставах — стоп."+(tips.length?" Как делать. "+tips.map(x=>x[0]+": "+x[2]+".").join(" "):""),
       ex:L.map(x=>[x[0],x[1]]),rest:"Отдых 30 с между упражнениями, 90 с после круга"}});}
