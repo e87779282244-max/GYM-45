@@ -49,8 +49,14 @@ const dayAdd=(d,k)=>new Date(Date.parse(d)+k*864e5).toISOString().slice(0,10);
 // Состояние S: main, bills[], debts[], goals[], log[], ops{месяц}, rules{}
 const after=(S,at)=>S.log.filter(e=>e.at>(at||0));
 // Деньги, отложенные на работу, тратятся первыми на рабочие разделы и не уменьшают личный остаток второй раз.
-function walk(S){let b=S.main.bal||0,w=0;const eff={},wk=new Set([...SEC,...(S.main.secs||[])].filter(s=>s.g=='w').map(s=>s.id));
- for(const e of after(S,S.main.balAt).sort((x,y)=>x.at-y.at)){if(e.t=='zero')continue;if(e.t=='inc'){b+=e.a;continue}if(e.t=='save'&&e.ref=='work')w+=e.a;let a=e.a;if(e.t=='spend'&&wk.has(e.s)){const u=Math.min(w,a);w-=u;a-=u}eff[e.id]=a;b-=a}return{b,w,eff}}
+// Счета: у каждого остаток b на момент at. Запись без счёта относится к первому счёту, запись с удалённым счётом на остатки не влияет.
+const accs=S=>S.accs&&S.accs.length?S.accs:S.main.bal!=null?[{id:'main',b:S.main.bal,at:S.main.balAt}]:[];
+function walk(S){let w=0;const A=accs(S),by={},per={},eff={},wk=new Set([...SEC,...(S.main.secs||[])].filter(s=>s.g=='w').map(s=>s.id));A.forEach(a=>{by[a.id]=a;per[a.id]=a.b||0});
+ const live=(a,e)=>!!a&&a.b!=null&&e.at>(a.at||0);
+ for(const e of [...S.log].sort((x,y)=>x.at-y.at)){if(e.t=='zero')continue;if(e.t=='move'){if(live(by[e.acc],e))per[e.acc]-=e.a;if(live(by[e.to],e))per[e.to]+=e.a;continue}
+  const ac=e.acc?by[e.acc]:A[0];if(!live(ac,e))continue;if(e.t=='inc'){per[ac.id]+=e.a;continue}if(e.t=='save'&&e.ref=='work')w+=e.a;let a=e.a;if(e.t=='spend'&&wk.has(e.s)){const u=Math.min(w,a);w-=u;a-=u}eff[e.id]=a;per[ac.id]-=a}
+ return{b:Object.values(per).reduce((x,y)=>x+y,0),w,eff,per}}
+const known=S=>accs(S).some(a=>a.b!=null);
 const bal=S=>walk(S).b;
 function debtNow(S,d){let b=d.b;for(const e of after(S,d.at).filter(e=>e.t=='pay'&&e.ref==d.id).sort((x,y)=>x.at-y.at))b=Math.max(0,b-(e.x?e.a:Math.max(0,e.a-b*(d.r||0)/1200)));return b}
 const pot=(S,ref,base,at)=>after(S,at).filter(e=>e.t=='save'&&e.ref==ref).reduce((s,e)=>s+e.a,base||0);
@@ -62,8 +68,8 @@ function due(S,from,until){const paid=new Set(S.log.filter(e=>e.t=='pay'&&e.p).m
   for(let ym=lo.slice(0,7);ym<=until.slice(0,7);ym=ymAdd(ym,1)){const d=ym+'-'+p2(Math.min(it.day||1,dim(ym)));if(d<lo||d<(it.since||'')||d>=until||paid.has(it.id+':'+ym))continue;out.push({it,d,p:ym,late:d<from})}}
  return out.sort((a,b)=>a.d<b.d?-1:1)}
 const round=n=>{const k=Math.abs(n)>=20000?100:10;return Math.floor(n/k)*k};
-function today(S,now){const n=S.main.next;if(S.main.bal==null||!n||n<=now)return null;
- const need=due(S,now,n).reduce((s,x)=>s+x.it.a,0),W=walk(S),B=W.b,spent=after(S,S.main.balAt).filter(e=>e.t=='spend'&&e.d==now).reduce((s,e)=>s+W.eff[e.id],0),dn=days(now,n),free=B-need;
+function today(S,now){const n=S.main.next;if(!known(S)||!n||n<=now)return null;
+ const need=due(S,now,n).reduce((s,x)=>s+x.it.a,0),W=walk(S),B=W.b,spent=S.log.filter(e=>e.t=='spend'&&e.d==now&&W.eff[e.id]!=null).reduce((s,e)=>s+W.eff[e.id],0),dn=days(now,n),free=B-need;
  const all=round(Math.max(0,free+spent)/dn);return{B,need,free,spent,dn,all,left:all-spent,tom:dn>1?round(Math.max(0,free)/(dn-1)):null}}
 const order=(S,o)=>debts(S).filter(d=>d.now>0).sort((a,b)=>(b.od?1:0)-(a.od?1:0)||((b.r||0)>=100?1:0)-((a.r||0)>=100?1:0)||(o=='rate'?(b.r||0)-(a.r||0)||a.now-b.now:a.now-b.now));
 // Раскладка дохода. net: сколько пришло, work: сколько из них на работу, next: дата следующего дохода.
@@ -88,8 +94,10 @@ function sim(S,o,extra){const M=month(S),D=order(S,o).map(d=>({id:d.id,b:d.now,r
 // Итоги периода: по выписке, а где её нет, по записям из приложения. Наличные считаются всегда.
 function report(S,per){const ms=Object.keys(S.ops).filter(m=>m.startsWith(per)).sort(),T={},I=[];
  for(const m of ms)for(const o of S.ops[m].ops||[]){const s=sec(o,S.rules);T[s]=(T[s]||0)-o.a;I.push({s,a:-o.a,l:o.l,k:key(o),d:o.d,t:o.t})}
- const cov=d=>{const x=S.ops[d.slice(0,7)];return x&&(x.cov||[]).some(c=>d>=c.f&&d<=c.t)};let cs=0;
- for(const e of S.log)if((e.t=='spend'||e.t=='pay')&&e.d.startsWith(per)&&(e.c||!cov(e.d))){const b=e.t=='pay'&&S.bills.find(b=>b.id==e.ref),s=e.t=='pay'?(b?b.s||'other':'credit'):e.s||'unk';if(!e.a)continue;T[s]=(T[s]||0)+e.a;I.push({s,a:e.a,l:e.n||(b?b.n:'Запись в приложении'),k:'log:'+e.id,d:e.d,t:'log'});if(e.c)cs+=e.a}
+ const ac=e=>(S.accs||[]).find(a=>a.id==e.acc);
+ // запись из приложения не считается второй раз, если её счёт уже есть в выписке за этот день
+ const cov=e=>{const x=S.ops[e.d.slice(0,7)],a=ac(e);return x&&(x.cov||[]).some(c=>e.d>=c.f&&e.d<=c.t&&(!a||a.c==c.c))};let cs=0;
+ for(const e of S.log)if((e.t=='spend'||e.t=='pay')&&e.d.startsWith(per)&&(e.c||!cov(e))){const b=e.t=='pay'&&S.bills.find(b=>b.id==e.ref),s=e.t=='pay'?(b?b.s||'other':'credit'):e.s||'unk';if(!e.a)continue;T[s]=(T[s]||0)+e.a;I.push({s,a:e.a,l:e.n||(b?b.n:'Запись в приложении'),k:'log:'+e.id,d:e.d,t:'log'});if(e.c)cs+=e.a}
  if(cs&&T.cash>0)T.cash=Math.max(0,T.cash-cs);return{T,I,has:I.length>0}}
-return{SEC,GEN,hash,norm,key,parse,toLines,sec,merge,dim,ymAdd,days,dayAdd,p2,bal,debtNow,debts,pot,cush,month,due,today,order,plan,sim,report,round}})();
+return{SEC,GEN,accs,walk,known,hash,norm,key,parse,toLines,sec,merge,dim,ymAdd,days,dayAdd,p2,bal,debtNow,debts,pot,cush,month,due,today,order,plan,sim,report,round}})();
 if(typeof module!='undefined')module.exports=Core;

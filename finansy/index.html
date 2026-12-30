@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Финансы"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="media/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="media/icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#10211d;--soft:#53655f;--line:#d9e2de;--deep:#00463c;--lime:#e6f5c8;--tint:#eef6e0;--main:#00463c;--on:#fff;--bad:#b93a22;--mid:#6f9c8f;--out:#e3eae7}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1a17;--ink:#eaf3ee;--soft:#a3b6af;--line:#26403a;--deep:#00362e;--tint:#17332b;--main:#cfe8a2;--on:#0c1a17;--bad:#ff8a75;--mid:#5f9787;--out:#07110f}}
+:root{color-scheme:light dark;--bg:#fff;--ink:#10211d;--soft:#53655f;--line:#d9e2de;--deep:#00463c;--lime:#e6f5c8;--tint:#eef6e0;--main:#00463c;--on:#fff;--bad:#b93a22;--mid:#6f9c8f;--out:#e3eae7;--cw:#e4ebf3;--ch:#f6e7da;--cx:#eceae4}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a17;--ink:#eaf3ee;--soft:#a3b6af;--line:#26403a;--deep:#00362e;--tint:#17332b;--main:#cfe8a2;--on:#0c1a17;--bad:#ff8a75;--mid:#5f9787;--out:#07110f;--cw:#1c2b3a;--ch:#3a2a1c;--cx:#2a2a26}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 body{margin:0;background:var(--out);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 main{max-width:520px;margin:auto;min-height:100vh;background:var(--bg);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
@@ -45,27 +45,38 @@ details{border-top:1px solid var(--line);margin-top:14px}summary{min-height:48px
 nav{position:fixed;inset:auto 0 0;max-width:520px;margin:auto;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 nav a{flex:1;display:grid;justify-items:center;gap:2px;padding:7px 0;color:var(--soft);text-decoration:none;font-size:13px;border-radius:12px}nav a[aria-current]{color:var(--main);font-weight:600;background:var(--tint)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .add{flex:none;width:58px;height:58px;min-height:0;border:0;border-radius:50%;padding:0;margin:-14px 6px 0;background:var(--main);color:var(--on);display:grid;place-items:center;box-shadow:0 3px 12px #0003}nav .add svg{width:28px;height:28px;stroke-width:2.4}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;border-top:1px solid #ffffff2e;padding-top:12px}.tri span{display:block;font-size:13px;color:#c3d8d0}.tri b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.tri div:nth-child(2){text-align:center}.tri div:nth-child(3){text-align:right}
+.band{border-bottom:1px solid var(--line);padding:14px 0 12px}.vis{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pgs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.pgs::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 0;align-content:start;padding:0 6px}
+.ci{border:0;border-radius:14px;padding:2px;min-height:0;display:grid;justify-items:center;align-content:start;gap:5px;line-height:1.2}
+.cn{font-size:13px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--main)}.cc svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cc.in{background:var(--lime);color:#00463c;border-radius:20px}.cc.ac{color:#fff}.cc.gw{background:var(--cw)}.cc.gh{background:var(--ch)}.cc.gx{background:var(--cx)}.cc.has{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--mid)}.cc.new{background:none;border:1.5px dashed var(--mid);color:var(--soft)}
+.cs{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}.cs.l{font-size:12.5px;letter-spacing:-.03em}.cp{font-size:12px;color:var(--soft);white-space:nowrap}
+.pd{display:flex;justify-content:center;gap:7px;margin-top:10px}.pd i{width:7px;height:7px;border-radius:50%;background:var(--line)}.pd i.on{background:var(--mid)}
+.todo{border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0}.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}.pick button{padding:0;height:46px;display:grid;place-items:center}.pick svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.pick [style][aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}p.f{font-weight:600;margin:12px 0 6px}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:520px;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:88vh;overflow:auto}dialog::backdrop{background:#0009}
 #sh{padding:18px 20px calc(24px + env(safe-area-inset-bottom,0px))}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:9}
 </style></head><body><main>
-<div class="top"><div class="head"><span id="vh">Мои финансы</span></div><h1 id="h">Загружаю ваши данные</h1><div class="big" id="n"></div><p id="hs"></p></div>
+<div class="top"><div class="head"><span id="vh">Мои финансы</span></div><h1 id="h">Загружаю ваши данные</h1><div class="big" id="n"></div><p id="hs"></p><div class="tri" id="tri" hidden></div></div>
 <div id="net" class="b" hidden></div>
 
 <section id="v-today" hidden><div class="b" id="first"></div><div class="b" id="setup"></div>
-<div class="b" id="spendbox"><h2>Записать трату</h2><input id="spent" class="m" type="text" inputmode="numeric" placeholder="Сумма, ₸" aria-label="Сумма траты" autocomplete="off">
-<div class="row"><select id="spsec" aria-label="Раздел"></select></div><label class="c"><input type="checkbox" id="spcash">Заплатил наличными</label>
-<div class="row" style="margin-top:4px"><button class="go" data-a="spend">Записать</button><button data-a="zero" id="zero">Без трат</button></div></div>
-<div class="b" id="todaylist"></div><div class="b" id="duebox"></div><div class="b" id="habit"></div></section>
+<div class="band" id="srcs"></div><div class="band" id="accs"></div><div class="band" id="grid"></div>
+<div class="b" id="duebox"></div><div class="b" id="todaylist"></div><div class="b" id="habit"></div></section>
 
-<section id="v-income" hidden><div class="b"><label class="f" for="inc">Сколько пришло, ₸</label><input id="inc" class="m" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, 500 000">
+<section id="v-income" hidden><div class="b"><button class="lnk" data-t="today" style="margin-bottom:12px">Назад на главную</button><label class="f" for="inc">Сколько пришло, ₸</label><input id="inc" class="m" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, 500 000">
+<div class="row" style="margin-top:0"><div><label class="f" for="isrc" style="margin-top:12px">Откуда</label><select id="isrc"></select></div><div><label class="f" for="iacc" style="margin-top:12px">На счёт</label><select id="iacc"></select></div></div>
 <label class="f" for="wrk">Из них нужно на работу, ₸</label><input id="wrk" type="text" inputmode="numeric" autocomplete="off" placeholder="Реклама, обучение, сервисы. Можно пусто">
 <label class="f" for="nxt">Когда ждёте следующий доход</label><input id="nxt" type="date"></div>
-<div class="b" id="plan"></div><div class="b" id="bills"></div></section>
+<div class="b" id="plan"></div></section>
 
-<section id="v-debts" hidden><div class="b" id="debts"></div></section>
+<section id="v-debts" hidden><div class="b" id="debts"></div><div class="b" id="bills"></div></section>
 <section id="v-month" hidden><div class="b"><label class="file go"><span id="ft">Загрузить выписку Kaspi (PDF)</span><input type="file" id="pdf" accept="application/pdf,.pdf"></label><p class="s" id="fs" style="margin-top:8px"></p><select id="per" aria-label="Период"></select></div><div class="b" id="month"></div></section>
 <section id="v-goal" hidden><div class="b" id="goal"></div></section>
 </main><nav id="nav" aria-label="Экраны" hidden></nav>
 <dialog id="dlg"><form id="sh" method="dialog"></form></dialog><div id="toast" role="status" hidden></div>
-<script src="store.js"></script><script src="core.js"></script><script src="app.js"></script></body></html>
+<script src="store.js"></script><script src="core.js"></script><script src="icons.js"></script><script src="app.js"></script></body></html>

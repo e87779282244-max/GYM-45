@@ -1,7 +1,7 @@
 // «Мои финансы»: работа без интернета. Сначала сеть, чтобы приходили обновления, без сети или при медленной связи из памяти.
 // Данные владельца здесь не хранятся. Чужие кэши этого адреса не трогаем.
-const PRE='moi-finansy-',C=PRE+'2';
-const FILES=['./','index.html','store.js','core.js','app.js','manifest.json','lib/pdf.min.js','lib/pdf.worker.min.js','media/icon-180.png','media/icon-192.png','media/icon-512.png'];
+const PRE='moi-finansy-',C=PRE+'3';
+const FILES=['./','index.html','store.js','core.js','icons.js','app.js','manifest.json','lib/pdf.min.js','lib/pdf.worker.min.js','media/icon-180.png','media/icon-192.png','media/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith(PRE)&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const saved=r=>caches.open(C).then(c=>c.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?c.match('index.html'):undefined)));
