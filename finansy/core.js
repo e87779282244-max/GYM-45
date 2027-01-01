@@ -51,15 +51,19 @@ const after=(S,at)=>S.log.filter(e=>e.at>(at||0));
 // Деньги, отложенные на работу, тратятся первыми на рабочие разделы и не уменьшают личный остаток второй раз.
 // Счета: у каждого остаток b на момент at. Запись без счёта относится к первому счёту, запись с удалённым счётом на остатки не влияет.
 const accs=S=>S.accs&&S.accs.length?S.accs:S.main.bal!=null?[{id:'main',b:S.main.bal,at:S.main.balAt}]:[];
-function walk(S){let w=0;const A=accs(S),by={},per={},eff={},wk=new Set([...SEC,...(S.main.secs||[])].filter(s=>s.g=='w').map(s=>s.id));A.forEach(a=>{by[a.id]=a;per[a.id]=a.b||0});
+// Депозиты (k:'dep') это накопления: они не входят в деньги на жизнь. Валюта cur:'USD' пересчитывается по курсу main.usd.
+const isDep=a=>a.k=='dep';
+function walk(S){let w=0;const A=accs(S),A0=A.find(a=>!isDep(a)),by={},per={},eff={},wk=new Set([...SEC,...(S.main.secs||[])].filter(s=>s.g=='w').map(s=>s.id));A.forEach(a=>{by[a.id]=a;per[a.id]=a.b||0});
  const live=(a,e)=>!!a&&a.b!=null&&e.at>(a.at||0);
- for(const e of [...S.log].sort((x,y)=>x.at-y.at)){if(e.t=='zero')continue;if(e.t=='move'){if(live(by[e.acc],e))per[e.acc]-=e.a;if(live(by[e.to],e))per[e.to]+=e.a;continue}
-  const ac=e.acc?by[e.acc]:A[0];if(!live(ac,e))continue;if(e.t=='inc'){per[ac.id]+=e.a;continue}if(e.t=='save'&&e.ref=='work')w+=e.a;let a=e.a;if(e.t=='spend'&&wk.has(e.s)){const u=Math.min(w,a);w-=u;a-=u}eff[e.id]=a;per[ac.id]-=a}
- return{b:Object.values(per).reduce((x,y)=>x+y,0),w,eff,per}}
-const known=S=>accs(S).some(a=>a.b!=null);
+ for(const e of [...S.log].sort((x,y)=>x.at-y.at)){if(e.t=='zero')continue;if(e.t=='move'){if(live(by[e.acc],e))per[e.acc]-=e.a;if(live(by[e.to],e))per[e.to]+=e.a2??e.a;continue}
+  if(e.t=='save'&&live(by[e.to],e))per[e.to]+=e.a;const ac=e.acc?by[e.acc]:A0;if(!live(ac,e))continue;if(e.t=='inc'){per[ac.id]+=e.a;continue}if(e.t=='save'&&e.ref=='work')w+=e.a;let a=e.a;if(e.t=='spend'&&wk.has(e.s)){const u=Math.min(w,a);w-=u;a-=u}eff[e.id]=a;per[ac.id]-=a}
+ return{b:A.filter(a=>!isDep(a)).reduce((x,a)=>x+per[a.id],0),w,eff,per}}
+const deps=S=>{const W=accs(S).some(isDep)?walk(S):null;return W?S.accs.filter(a=>isDep(a)&&a.b!=null).map(a=>({...a,now:W.per[a.id],kzt:a.cur=='USD'?W.per[a.id]*(S.main.usd||0):W.per[a.id]})):[]};
+const known=S=>accs(S).some(a=>!isDep(a)&&a.b!=null);
 const bal=S=>walk(S).b;
 function debtNow(S,d){let b=d.b;for(const e of after(S,d.at).filter(e=>e.t=='pay'&&e.ref==d.id).sort((x,y)=>x.at-y.at))b=Math.max(0,b-(e.x?e.a:Math.max(0,e.a-b*(d.r||0)/1200)));return b}
-const pot=(S,ref,base,at)=>after(S,at).filter(e=>e.t=='save'&&e.ref==ref).reduce((s,e)=>s+e.a,base||0);
+// Если к цели привязан депозит с известной суммой, накоплено столько, сколько на нём лежит
+const pot=(S,ref,base,at)=>{const L=deps(S).filter(a=>a.g==ref);return L.length?L.reduce((s,a)=>s+a.kzt,0)+after(S,Math.max(...L.map(a=>a.at||0))).filter(e=>e.t=='save'&&e.ref==ref&&!e.to).reduce((s,e)=>s+e.a,0):after(S,at).filter(e=>e.t=='save'&&e.ref==ref).reduce((s,e)=>s+e.a,base||0)};
 const cush=S=>pot(S,'cush',S.main.cush,S.main.cushAt);
 const debts=S=>S.debts.map(d=>({...d,now:debtNow(S,d)}));
 const month=S=>S.bills.reduce((s,b)=>s+b.a,0)+debts(S).filter(d=>d.now>0).reduce((s,d)=>s+(d.m||0),0);
@@ -99,5 +103,5 @@ function report(S,per){const ms=Object.keys(S.ops).filter(m=>m.startsWith(per)).
  const cov=e=>{const x=S.ops[e.d.slice(0,7)],a=ac(e);return x&&(x.cov||[]).some(c=>e.d>=c.f&&e.d<=c.t&&(!a||a.c==c.c))};let cs=0;
  for(const e of S.log)if((e.t=='spend'||e.t=='pay')&&e.d.startsWith(per)&&(e.c||!cov(e))){const b=e.t=='pay'&&S.bills.find(b=>b.id==e.ref),s=e.t=='pay'?(b?b.s||'other':'credit'):e.s||'unk';if(!e.a)continue;T[s]=(T[s]||0)+e.a;I.push({s,a:e.a,l:e.n||(b?b.n:'Запись в приложении'),k:'log:'+e.id,d:e.d,t:'log'});if(e.c)cs+=e.a}
  if(cs&&T.cash>0)T.cash=Math.max(0,T.cash-cs);return{T,I,has:I.length>0}}
-return{SEC,GEN,accs,walk,known,hash,norm,key,parse,toLines,sec,merge,dim,ymAdd,days,dayAdd,p2,bal,debtNow,debts,pot,cush,month,due,today,order,plan,sim,report,round}})();
+return{SEC,GEN,accs,walk,known,isDep,deps,hash,norm,key,parse,toLines,sec,merge,dim,ymAdd,days,dayAdd,p2,bal,debtNow,debts,pot,cush,month,due,today,order,plan,sim,report,round}})();
 if(typeof module!='undefined')module.exports=Core;

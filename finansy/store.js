@@ -36,16 +36,16 @@ const n=v=>Number.isFinite(+v)?+v:0,s=(v,l)=>String(v??'').slice(0,l||80),day=v=
 const d=v=>D.test(v)?v:'',arr=v=>Array.isArray(v)?v:[],IC=v=>typeof v=='string'&&/^[a-z]{2,10}$/.test(v),keep=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!=null).map(k=>[k,n(o[k])]));
 function read(text){let j;try{j=JSON.parse(String(text).replace(/^\uFEFF/,''))}catch(e){return{err:'Это не файл копии. Нужен файл finansy с окончанием .json.'}}
  if(!j||j.app!='Мои финансы'||typeof j.main!='object'||!j.main||Array.isArray(j.main))return{err:'Это не копия приложения «Мои финансы».'};
- const m=j.main,out={main:{...keep(m,['bal','balAt','base','pct','self','cush','cushAt','copyAt'])}};if(d(m.next))out.main.next=m.next;if(m.order=='rate'||m.order=='small')out.main.order=m.order;
+ const m=j.main,out={main:{...keep(m,['bal','balAt','base','pct','self','cush','cushAt','copyAt','usd','usdAt','dep'])}};if(d(m.next))out.main.next=m.next;if(m.order=='rate'||m.order=='small')out.main.order=m.order;
  const secs=arr(m.secs).filter(x=>x&&ID.test(x.id)).map(x=>({id:x.id,n:s(x.n,40),g:['p','w','h'].includes(x.g)?x.g:'p',...(IC(x.ic)?{ic:x.ic}:{})}));if(secs.length)out.main.secs=secs;
  const sx={};for(const k in m.sx||{})if(ID.test(k)&&m.sx[k]){const v=m.sx[k],o={};if(v.n)o.n=s(v.n,40);if(IC(v.ic))o.ic=v.ic;if(v.h)o.h=1;sx[k]=o}if(Object.keys(sx).length)out.main.sx=sx;
  const ok=x=>x&&typeof x=='object'&&ID.test(x.id),se=v=>ID.test(v)?v:'';
- for(const a of arr(j.accs).filter(ok))out['accs/'+a.id]={n:s(a.n,40),b:a.b==null?null:n(a.b),at:n(a.at),ic:IC(a.ic)?a.ic:'card',cl:Math.abs(Math.round(n(a.cl)))%8,o:n(a.o),...(a.k=='cash'?{k:'cash'}:{}),...(/^\d{4}$/.test(a.c)?{c:a.c}:{})};
+ for(const a of arr(j.accs).filter(ok))out['accs/'+a.id]={n:s(a.n,40),b:a.b==null?null:n(a.b),at:n(a.at),ic:IC(a.ic)?a.ic:'card',cl:Math.abs(Math.round(n(a.cl)))%8,o:n(a.o),...(a.k=='cash'||a.k=='dep'?{k:a.k}:{}),...(a.k=='dep'?{cur:a.cur=='USD'?'USD':'KZT',g:se(a.g)}:{}),...(/^\d{4}$/.test(a.c)?{c:a.c}:{})};
  for(const a of arr(j.srcs).filter(ok))out['srcs/'+a.id]={n:s(a.n,40),p:n(a.p),ic:IC(a.ic)?a.ic:'coin',o:n(a.o)};
  for(const b of arr(j.bills).filter(ok))out['bills/'+b.id]={n:s(b.n,60),a:n(b.a),day:day(b.day),s:se(b.s)||'other',since:d(b.since),o:n(b.o)};
  for(const b of arr(j.debts).filter(ok))out['debts/'+b.id]={n:s(b.n,60),b:n(b.b),m:n(b.m),r:Math.min(999,Math.max(0,n(b.r))),day:day(b.day),od:!!b.od,at:n(b.at),since:d(b.since),o:n(b.o)};
  for(const g of arr(j.goals).filter(ok))out['goals/'+g.id]={n:s(g.n,60),a:n(g.a),s:n(g.s),by:M.test(g.by)?g.by:'',at:n(g.at),o:n(g.o)};
- for(const e of arr(j.log).filter(ok)){if(!['inc','spend','pay','save','zero','move'].includes(e.t)||!d(e.d))continue;const o={at:n(e.at),d:e.d,t:e.t,a:n(e.a)};if(e.s)o.s=se(e.s);for(const k of['acc','to','src'])if(e[k])o[k]=se(e[k]);if(e.c)o.c=true;if(e.ref)o.ref=se(e.ref);if(M.test(e.p))o.p=e.p;if(e.x)o.x=1;if(e.n)o.n=s(e.n,90);out['log/'+e.id]=o}
+ for(const e of arr(j.log).filter(ok)){if(!['inc','spend','pay','save','zero','move'].includes(e.t)||!d(e.d))continue;const o={at:n(e.at),d:e.d,t:e.t,a:n(e.a)};if(e.s)o.s=se(e.s);for(const k of['acc','to','src'])if(e[k])o[k]=se(e[k]);if(e.c)o.c=true;if(e.ref)o.ref=se(e.ref);if(M.test(e.p))o.p=e.p;if(e.x)o.x=1;if(e.a2!=null)o.a2=n(e.a2);if(e.n)o.n=s(e.n,90);out['log/'+e.id]=o}
  let ops=0,last='';for(const k in j.ops||{}){if(!M.test(k))continue;const q=j.ops[k]||{},L=arr(q.ops).filter(o=>o&&d(o.d)&&/^[bxoilwfc]$/.test(o.t)).map(o=>{const r={d:o.d,a:n(o.a),t:o.t,l:s(o.l,60)};if(o.k)r.k=se(o.k);if(/^\d{4}$/.test(o.c))r.c=o.c;if(o.s)r.s=se(o.s);return r});ops+=L.length;out['ops/'+k]={ops:L,cov:arr(q.cov).filter(c=>c&&d(c.f)&&d(c.t)).map(c=>{if(c.t>last)last=c.t;return{c:/^\d{4}$/.test(c.c)?c.c:'',f:c.f,t:c.t}})}}
  const r={};for(const k in j.rules||{})if(ID.test(k)&&se(j.rules[k]))r[k]=j.rules[k];out.rules={r};
  upgrade(out);const cnt=p=>Object.keys(out).filter(k=>k.startsWith(p+'/')).length;

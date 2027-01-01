@@ -53,7 +53,7 @@ nav .add{flex:none;width:58px;height:58px;min-height:0;border:0;border-radius:50
 .ci{border:0;border-radius:14px;padding:2px;min-height:0;display:grid;justify-items:center;align-content:start;gap:5px;line-height:1.2}
 .cn{font-size:13px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--main)}.cc svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.cc.in{background:var(--lime);color:#00463c;border-radius:20px}.cc.ac{color:#fff}.cc.gw{background:var(--cw)}.cc.gh{background:var(--ch)}.cc.gx{background:var(--cx)}.cc.has{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--mid)}.cc.new{background:none;border:1.5px dashed var(--mid);color:var(--soft)}
+.cc.in{background:var(--lime);color:#00463c;border-radius:20px}.cc.ac{color:#fff}.cc.dp svg{width:34px;height:34px}.cc.gw{background:var(--cw)}.cc.gh{background:var(--ch)}.cc.gx{background:var(--cx)}.cc.has{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--mid)}.cc.new{background:none;border:1.5px dashed var(--mid);color:var(--soft)}
 .cs{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}.cs.l{font-size:12.5px;letter-spacing:-.03em}.cp{font-size:12px;color:var(--soft);white-space:nowrap}
 .pd{display:flex;justify-content:center;gap:7px;margin-top:10px}.pd i{width:7px;height:7px;border-radius:50%;background:var(--line)}.pd i.on{background:var(--mid)}
 .todo{border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0}.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}.pick button{padding:0;height:46px;display:grid;place-items:center}.pick svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.pick [style][aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}p.f{font-weight:600;margin:12px 0 6px}
@@ -65,12 +65,12 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-w
 <div id="net" class="b" hidden></div>
 
 <section id="v-today" hidden><div class="b" id="first"></div><div class="b" id="setup"></div>
-<div class="band" id="srcs"></div><div class="band" id="accs"></div><div class="band" id="grid"></div>
+<div class="band" id="srcs"></div><div class="band" id="accs"></div><div class="band" id="deps" hidden></div><div class="band" id="grid"></div>
 <div class="b" id="duebox"></div><div class="b" id="todaylist"></div><div class="b" id="habit"></div></section>
 
-<section id="v-income" hidden><div class="b"><button class="lnk" data-t="today" style="margin-bottom:12px">Назад на главную</button><label class="f" for="inc">Сколько пришло, ₸</label><input id="inc" class="m" type="text" inputmode="numeric" autocomplete="off" placeholder="Например, 500 000">
+<section id="v-income" hidden><div class="b"><button class="lnk" data-t="today" style="margin-bottom:12px">Назад на главную</button><label class="f" for="inc">Сколько пришло, ₸</label><input id="inc" class="m" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 500 000">
 <div class="row" style="margin-top:0"><div><label class="f" for="isrc" style="margin-top:12px">Откуда</label><select id="isrc"></select></div><div><label class="f" for="iacc" style="margin-top:12px">На счёт</label><select id="iacc"></select></div></div>
-<label class="f" for="wrk">Из них нужно на работу, ₸</label><input id="wrk" type="text" inputmode="numeric" autocomplete="off" placeholder="Реклама, обучение, сервисы. Можно пусто">
+<label class="f" for="wrk">Из них нужно на работу, ₸</label><input id="wrk" type="text" inputmode="decimal" autocomplete="off" placeholder="Реклама, обучение, сервисы. Можно пусто">
 <label class="f" for="nxt">Когда ждёте следующий доход</label><input id="nxt" type="date"></div>
 <div class="b" id="plan"></div></section>
 
