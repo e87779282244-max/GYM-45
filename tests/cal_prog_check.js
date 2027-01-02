@@ -13,9 +13,12 @@ const boot=async(ua,now)=>{const errs=[],vc=new VirtualConsole();vc.on("jsdomErr
  await new Promise(r=>setTimeout(r,800));const E=x=>d.window.eval(x);E("el('login').style.display='none';window.calGo=function(){};calGo=window.calGo");return {E,errs,w:d.window};};
 /* развернуть .ics в даты (независимо от кода приложения) */
 const WD=["SU","MO","TU","WE","TH","FR","SA"],iso=d=>d.toISOString().slice(0,10);
-function expand(t){const g=k=>(t.match(new RegExp("^"+k+"[:;](.*)$","m"))||[])[1],s=g("DTSTART"),ex=(t.match(/^EXDATE:.*$/gm)||[]).map(x=>x.trim().slice(7)),r=g("RRULE"),h=s.slice(8).trim(),d=new Date(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8)+"T12:00Z");
- if(!r)return [iso(d)];const R=Object.fromEntries(r.trim().split(";").map(x=>x.split("="))),out=[];let n=0;const C=+R.COUNT||60;
- for(let i=0;n<C&&i<4000;i++){const q=new Date(+d+i*864e5);if(R.FREQ==="WEEKLY"?R.BYDAY.split(",").includes(WD[q.getUTCDay()]):i%(+R.INTERVAL||1)===0){n++;if(!ex.includes(iso(q).replace(/-/g,"")+h))out.push(iso(q));}}return out;}
+let exd=0,maxSer=0;const ser=t=>(t.match(/BEGIN:VEVENT/g)||[]).length;
+function expand(t){if(/EXDATE/.test(t))exd++;maxSer=Math.max(maxSer,ser(t));const u=t.match(/^UID:.*$/gm)||[];if(new Set(u).size!==u.length)throw new Error("одинаковые UID");
+ return [].concat(...t.split("BEGIN:VEVENT").slice(1).map(one)).sort();}
+function one(t){const g=k=>(t.match(new RegExp("^"+k+"[:;](.*)$","m"))||[])[1],s=g("DTSTART"),r=g("RRULE"),d=new Date(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8)+"T12:00Z");
+ if(!r)return [iso(d)];const R=Object.fromEntries(r.trim().split(";").map(x=>x.split("="))),out=[],C=+R.COUNT||60;
+ for(let i=0;out.length<C&&i<4000;i++){const q=new Date(+d+i*864e5);if(R.FREQ==="WEEKLY"?R.BYDAY.split(",").includes(WD[q.getUTCDay()]):i%(+R.INTERVAL||1)===0)out.push(iso(q));}return out;}
 (async()=>{const a=await boot("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)","2027-01-02T12:00:00Z"),{E,w}=a;
 const add=(D,n)=>{const d=new Date(D+"T12:00Z");d.setUTCDate(d.getUTCDate()+n);return iso(d);},wd=D=>WD[new Date(D+"T12:00Z").getUTCDay()];
 const T=E("localDate()");ok("часы",T==="2027-01-02",T);
@@ -31,7 +34,7 @@ for(const id of E("auAll().filter(p=>p.plan).map(p=>p.id)")){E(`localStorage.cle
  if(id!=="opwave"){g=g&&r.days.split(",").length===NW[id]&&D.every(d=>r.days.split(",").includes(wd(d)))&&(tot?D.length===tot:D[D.length-1]<=add(T,84)&&D[D.length-1]>add(T,75));}
  ok("au:"+id,g,g?undefined:{r,D:D.slice(0,8),n:D.length,tot});ok("au:"+id+" после добавления — без подсказки",ban()===null,ban());}
 // ---- Тёмная Скорбь: отдых 1/2/3 дня по тяжести
-E("localStorage.clear();A('opwave')");r=go();let D=expand(press());const gaps=D.slice(1,13).map((d,i)=>(Date.parse(d)-Date.parse(D[i]))/864e5);ok("Тёмная Скорбь: отдых 1,2,3 дня",gaps.join()==="1,1,1,1,2,2,2,2,3,3,3,3"&&D[0]===T&&r.g===null,{gaps,r});
+E("localStorage.clear();A('opwave')");r=go();let D=expand(press());const gaps=D.slice(1,13).map((d,i)=>(Date.parse(d)-Date.parse(D[i]))/864e5);ok("Тёмная Скорбь: отдых 1,2,3 дня",gaps.join()==="1,1,1,1,2,2,2,2,3,3,3"&&D.length===12&&D[0]===T&&r.g===null&&ser(w.__blob)<=4,{gaps,r});
 // тренировка по графику — тихо; на день позже — «График сдвинулся»
 const own=(n)=>`H(localDate(),OW_DAYS[${n}].name,{au:{id:'opwave',w:0}})`;
 E(own(0));ok("тренировка в срок — молчит",ban()===null,ban());w.__now+=2*864e5;E(own(1));let b=ban();ok("позже на день — предлагает пересчитать",/График сдвинулся: следующая тренировка — вт, 5 янв/.test(b||""),b);
@@ -52,7 +55,7 @@ go("sotka");D=expand(press());ok("две серии рядом, первая н�
 // ---- программы по дням: даты = план
 ok("Выживший: отдых пропущен",D[0]===T&&!D.includes(add(T,5))&&D.includes(add(T,6))&&!D.includes(add(T,98))&&D[D.length-1]===add(T,99)&&D.length===100-13-1,D.length);
 for(const id of E("Object.keys(PP)"))for(const l of id==="week7"?[1,6,11]:[0]){E(`localStorage.clear();(()=>{const s=ppGet('${id}'),P=PP['${id}'];P.fields.forEach(f=>s.t[f[0]]=f[2]?+f[2][0][0]:8);if(${l})s.t.lvl=${l};s.start=addDays(localDate(),-3);ppSave('${id}',s)})()`);r=go();D=expand(press());
- const X=E(`(()=>{const s=ppGet('${id}'),P=PP['${id}'],o=[];for(let d=4;d<=P.total;d++){const q=P.plan(d,s);if(q.type!=='rest'||/^Тренировка/.test(q.title))o.push(addDays(s.start,d-1));}return o})()`);ok("pp:"+id+(l||""),JSON.stringify(X)===JSON.stringify(D)&&D.length>0&&ban()===null,{n:D.length,x:X.length,r});
+ const X=E(`(()=>{const s=ppGet('${id}'),P=PP['${id}'],o=[];for(let d=4;d<=P.total;d++){const q=P.plan(d,s);if(q.type!=='rest'||/^Тренировка/.test(q.title))o.push(addDays(s.start,d-1));}return o})()`);ok("pp:"+id+(l||""),JSON.stringify(id==="bb12"?X.slice(0,D.length):X)===JSON.stringify(D)&&D.length>(id==="bb12"?30:0)&&ban()===null,{n:D.length,x:X.length,r});
  if(l===6)ok("возрастной план: воскресенье — отдых",D.every(d=>wd(d)!=="SU")&&/BYDAY=MO,TU,WE,TH,FR,SA/.test(w.__blob));
  if(l===1){E("(()=>{const s=ppGet('week7');s.t.lvl=6;ppSave('week7',s)})()");b=ban();ok("сменился уровень — другие дни",/Дни программы «Неделя на пределе» изменились/.test(b),b);}}
 // ---- остальные
@@ -80,4 +83,15 @@ press();ok("готово — тихо",ban()===null);
 E("el('calMode').querySelector('[data-m=week]').click()");ok("вручную: программа станет старой",/Сначала удали/.test(E("el('calOld').textContent")));press();r=go();ok("ручной режим запомнен, своя серия не «старая»",r.mode==="week"&&/Уже в календаре: вт, чт, вс/.test(r.old)&&ban()===null,r);
 // спецрежим: прежний пересчёт работает
 E(`localStorage.clear();A('fbn');localStorage.setItem(CALK,JSON.stringify({mode:'rest',rest:2,start:'2026-12-23',days:[],time:'18:00',dur:75,rem:30,added:true,addedAt:'2026-12-23T00:00:00Z',seq:1}));H(localDate(),'x')`);b=ban();ok("спецрежим: «График сдвинулся»",/График сдвинулся/.test(b||""),b);E("el('tdCalFix').click()");ok("спецрежим: дата новой серии",E("el('calS').value")===add(T,3)&&E("calCfg().mode")==="rest");
+// ---- ошибка версии 19:16: серия «каждый день минус отдых» встала на каждый день
+E(`localStorage.clear();A('opwave');calOpen()`);press();E("(()=>{const o=calRaw();delete o.sy[0].ser;localStorage.setItem(CALK,JSON.stringify(o))})()");b=ban();ok("серия с ошибкой — предложить поставить заново",/могли встать на каждый день/.test(b||""),b);
+E("el('tdCalFix').click()");ok("и назвать её старой",/Сначала удали/.test(E("el('calOld').textContent"))&&/Тёмная Скорбь», каждый день в 18:00/.test(E("el('calOld').textContent"))&&!/Уже в календаре/.test(E("el('calOld').textContent")));press();ok("после исправления тихо",ban()===null);
+ok("старая из нескольких серий — сказано сколько",(E("el('calT').value='07:00';el('calT').oninput()"),/серий: \d, удали каждую/.test(E("el('calOld').textContent"))),E("el('calOld').textContent"));
+// «Я удалил их из календаря»
+go();E("el('calOld').querySelector('[data-gone]')?el('calOld').querySelector('[data-gone]').click():(el('calT').value='18:00',el('calT').oninput(),el('calOld').querySelector('[data-gone]').click())");ok("«Я удалил» — можно ставить заново",!/Уже в календаре/.test(E("el('calOld').textContent"))&&E("calRaw().sy.length")===0);
+// ---- несколько программ: берём ту, по которой тренируются, а не ту, что ближе по дате
+E("localStorage.clear();A('fbn',{start:addDays(localDate(),-10)});H(addDays(localDate(),-1),'x',{au:{id:'fbn',w:0}});(()=>{const s=ppGet('week7');s.t.lvl=3;s.start=addDays(localDate(),-4);ppSave('week7',s)})()");r=go();
+ok("выбрана программа последней тренировки",/Фулбади/.test(r.pn)&&r.days==="MO,WE,FR",r);E("el('calP').value='pp:week7';el('calP').onchange()");let q=E("el('calPn').textContent");ok("ежедневная программа — сказано прямо",/«Неделя на пределе»: каждый день, без выходных/.test(q)&&/дней отдыха в ней нет/.test(q)&&/Выбери её в списке/.test(q),q);
+ok("ручной выбор запомнен",/Неделя на пределе/.test(go().pn));
+ok("в файлах нет EXDATE, серий не больше 4",exd===0&&maxSer<=4,{exd,maxSer});
 ok("без ошибок JS",!a.errs.length,a.errs.slice(0,4));console.log(P+" pass, "+F+" fail");process.exit(F?1:0);})().catch(e=>{console.error(e);process.exit(1);});

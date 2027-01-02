@@ -2023,7 +2023,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 19:16</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 21:42</p>
     </div>
   </section>
 
@@ -10037,25 +10037,44 @@ function calPlan(x,c){if(!x)return null;const t=localDate(),tm=c.time||"18:00",l
   const P={k:x.k,x:x,t:String(x.t).split(" · ")[0],dates:[],left:calLeft(x)};const day0=late(t)||did?addDays(t,1):t,lim=addDays(t,CAL_WEEKS*7);
   const S=x.k==="sotka"?{s:skGet(),n:100,f:skPlan}:x.k.startsWith("pp:")?{s:ppGet(x.k.slice(3)),n:PP[x.k.slice(3)].total,f:PP[x.k.slice(3)].plan}:null;
   if(S){P.kind="day";P.all=[];P.left=0;for(let d=1;d<=S.n;d++){const q=S.f(d,S.s),dt=addDays(S.s.start,d-1);
-      if(dt<t||q.type==="rest"&&!/^Тренировка/.test(q.title||""))continue;P.all.push(dt);P.left++;if(!late(dt)&&!(S.s.done||{})[d]&&!(S.s.sk||{})[d])P.dates.push(dt);}return P;}
+      if(dt<t||q.type==="rest"&&!/^Тренировка/.test(q.title||""))continue;P.all.push(dt);P.left++;if(!late(dt)&&!(S.s.done||{})[d]&&!(S.s.sk||{})[d])P.dates.push(dt);}
+    /* не больше 4 серий за раз: удалять их потом по одной; остальное приложение предложит продлить */
+    const q=calParts(P.dates);if(q.length>4){P.dates=P.dates.slice(0,q.slice(0,4).reduce((a,x)=>a+x.n,0));P.more=1;}return P;}
   const nx=x.next&&x.next>t?x.next:day0;
   if(x.k==="gvt2"||x.k==="lw"||x.k==="au:opwave"){P.kind="step";const ow=x.k==="au:opwave",g=x.k==="gvt2"?(g2Active().rest|0)+1:2;let d=nx,i=ow?auPos(OW_PROG):0;
-    while(d<=lim&&(P.left==null||P.dates.length<P.left)){P.dates.push(d);d=addDays(d,ow?OW_PROG.recov[OW_DAYS[i++%OW_DAYS.length].name.split(" · ").pop()]||2:g);}return P;}
+    /* «Тёмная Скорбь»: ставим один цикл, 12 тренировок — так меньше серий, а пропуск всё равно сдвигает дальнейшие дни */
+    while(d<=lim&&P.dates.length<(ow?12:P.left==null?1e3:P.left)){P.dates.push(d);d=addDays(d,ow?OW_PROG.recov[OW_DAYS[i++%OW_DAYS.length].name.split(" · ").pop()]||2:g);}return P;}
   P.kind="week";P.n=calPerWeek(x);const e=(c.sy||[]).find(q=>q.k===x.k);
   P.days=(c.pd&&c.pd[x.k])||(e&&e.n===P.n&&e.days)||(x.k==="cj"?["MO","WE","FR","SA"]:null)||((c.days||[]).length===P.n?c.days.slice():null)||CAL_PRESET[P.n]||CAL_PRESET[3];
   for(let d=day0,k=0;k<1500&&P.days.length&&(P.left==null?d<=lim:P.dates.length<P.left);k++,d=addDays(d,1))if(P.days.includes(calWd(d)))P.dates.push(d);
   return P;}
-/* список дат → одна повторяющаяся серия (её можно удалить целиком): дни недели, каждые N дней или каждый день минус дни отдыха */
-function calPat(D){const n=D.length;if(!n)return null;if(n===1)return {rule:"",ex:[],lab:calDay(D[0])};
-  const num=d=>Math.round(Date.parse(d+"T12:00:00Z")/864e5),g=num(D[1])-num(D[0]),W=CAL_D.map(d=>d[0]).filter(k=>D.some(d=>calWd(d)===k)),all=[];
-  for(let d=D[0];d<=D[n-1];d=addDays(d,1))all.push(d);
-  if(W.length<7&&all.filter(d=>W.includes(calWd(d))).length===n)return {rule:"RRULE:FREQ=WEEKLY;BYDAY="+W.join(",")+";COUNT="+n,ex:[],lab:calDays(W)};
-  if(D.every((d,i)=>!i||num(d)-num(D[i-1])===g))return {rule:"RRULE:FREQ=DAILY;INTERVAL="+g+";COUNT="+n,ex:[],lab:g===1?"каждый день":"каждые "+g+" "+plural(g,"день","дня","дней")};
-  return {rule:"RRULE:FREQ=DAILY;COUNT="+all.length,ex:all.filter(d=>!D.includes(d)),lab:"по дням программы"};}
+/* список дат → одна или несколько простых серий: «дни недели» или «каждые N дней», у каждой точное число повторов.
+   Исключений (EXDATE) не пишем: у пользователя на iPhone серия «каждый день минус дни отдыха» встала на каждый день.
+   Берём самый длинный кусок, который описывается одним простым повтором, затем следующий. */
+function calParts(D){const num=d=>Math.round(Date.parse(d+"T12:00:00Z")/864e5),O=CAL_D.map(d=>d[0]),out=[];let i=0;
+  while(i<D.length){const a=D[i],g=i+1<D.length?num(D[i+1])-num(a):0;let m=1,w=0;while(g&&i+m<D.length&&num(D[i+m])-num(D[i+m-1])===g)m++;
+    const W=O.filter(k=>D.slice(i,i+7).some(d=>num(d)-num(a)<7&&calWd(d)===k));
+    if(W.length<7)for(let d=a;i+w<D.length;d=addDays(d,1))if(W.includes(calWd(d))){if(D[i+w]!==d)break;w++;}
+    const n=Math.max(m,w);out.push(n===1?{d:a,n:1,rule:"",lab:calDay(a)}:w>=m?{d:a,n:n,rule:"RRULE:FREQ=WEEKLY;BYDAY="+W.join(",")+";COUNT="+n,lab:calDays(W)}
+      :{d:a,n:n,rule:"RRULE:FREQ=DAILY;INTERVAL="+g+";COUNT="+n,lab:g===1?"каждый день":"каждые "+g+" "+plural(g,"день","дня","дней")});i+=n;}
+  return out;}
+const calPLab=p=>p.length===1?p[0].lab:"по дням программы";
 function calDays(a){return CAL_D.filter(d=>a.includes(d[0])).map(d=>d[1].toLowerCase()).join(", ");}
-function calActive(k){const L=mpList(),S=L.slice().sort((a,b)=>(a.next||"9999").localeCompare(b.next||"9999"));return L.find(x=>x.k===k)||S[0]||null;}
+/* когда по этой программе тренировались в последний раз */
+function calDid(x){try{const mx=a=>a.filter(Boolean).sort().pop()||"",R=P=>mx(P.recs.filter(r=>!r.skipped).map(r=>isoDay(r.finishedAt||r.date)));
+  if(x.k.startsWith("au:")){const L=auPlanLast({id:x.k.slice(3)});return L&&L.date||"";}
+  if(x.k.startsWith("my:")||x.k==="my")return mx(safe.get().filter(h=>h&&h.my&&h.my.id===myStore().act).map(h=>h.date));
+  if(x.k==="gvt2")return R(g2Active());if(x.k==="w531")return R(w5Active());if(x.k==="lz")return R(lzActive());if(x.k==="tx")return R(txActive());if(x.k==="cj")return R(cjActive());
+  if(x.k==="cf")return mx(cfProgDone(cfProg()).map(r=>r.ts?localDate(new Date(r.ts)):""));if(x.k==="lw")return lwStore().act.last||"";
+  const S=x.k==="sotka"?skGet():x.k.startsWith("pp:")?ppGet(x.k.slice(3)):null;if(S)return mx(Object.keys(S.done||{}).map(d=>addDays(S.start,d-1)).filter(d=>d<=localDate()));}catch(e){}return "";}
+/* k — выбранная; иначе та, по которой тренировался последней, затем начатая последней */
+function calActive(k){const L=mpList(),q=L.find(x=>x.k===k);if(q)return q;const st=x=>String(x.start||"").slice(0,10);
+  return L.map(x=>({x:x,d:calDid(x)})).sort((a,b)=>b.d.localeCompare(a.d)||st(b.x).localeCompare(st(a.x))||(a.x.next||"9999").localeCompare(b.x.next||"9999")).map(o=>o.x)[0]||null;}
+/* серия версии 02.01.2027, 19:16, которая встала на каждый день */
+const calBad=e=>e.lab==="по дням программы"&&!e.ser;
 /* расходится ли добавленная серия с программой; null — всё совпадает */
 function calCheck(e,x,c){const P=calPlan(x,Object.assign({},c,{time:e.time})),t=localDate();if(!P||!P.dates.length)return null;
+  if(calBad(e))return "Напоминания «"+P.t+"» могли встать на каждый день: это ошибка прошлой версии. Поставим заново, только в дни тренировок?";
   if(e.last&&e.last<t)return "Напоминания по «"+P.t+"» закончились, а программа продолжается.";
   if(P.kind==="week")return P.n!==e.n&&(P.left==null||P.left>6)?"В программе «"+P.t+"» теперь "+P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" в неделю, в календаре "+e.n+".":null;
   const E=e.dates||[];
@@ -10074,12 +10093,12 @@ function calSync(){const c=calRaw(),sy=c.sy||[],t=localDate();if(!c.added&&!sy.l
 function calStale(c,k){const t=localDate(),L=mpList(),live=e=>!e.last||e.last>=t,A=(c.old||[]).filter(live);
   const B=(c.sy||[]).filter(e=>live(e)&&(k==="man"||e.k==="man"||e.k===k||!L.some(x=>x.k===e.k)));if(!c.sy&&c.added)B.push({legacy:1,at:c.addedAt});return A.concat(B);}
 const calLab=v=>v.mode==="rest"?"каждые "+((v.rest|0)+1)+" "+plural((v.rest|0)+1,"день","дня","дней"):calDays(v.days);
-function calStaleName(e){return e.legacy?"«Тренировка · …»"+(e.at?", добавлена "+gvtDD(isoDay(e.at)):""):"«"+e.title+"», "+e.lab+" в "+e.time;}
-function calSaveAdd(v,P,dest){const c=calRaw(),k=P?P.k:"man",t=localDate(),now=new Date().toISOString(),p=P&&calPat(P.dates),drop=calStale(c,k).filter(e=>!(c.old||[]).includes(e));
-  const E={k:k,t:P?P.t:"",title:calTitle(P),lab:P?p.lab:calLab(v),time:v.time,dur:v.dur,at:now,dest:dest};
+function calStaleName(e){return e.legacy?"«Тренировка · …»"+(e.at?", добавлена "+gvtDD(isoDay(e.at)):""):"«"+e.title+"», "+(calBad(e)?"каждый день":e.lab)+" в "+e.time+(e.ser>1?" · серий: "+e.ser+", удали каждую":"");}
+function calSaveAdd(v,P,dest){const c=calRaw(),k=P?P.k:"man",t=localDate(),now=new Date().toISOString(),p=P&&calParts(P.dates),drop=calStale(c,k).filter(e=>!(c.old||[]).includes(e));
+  const E={k:k,t:P?P.t:"",title:calTitle(P),lab:P?calPLab(p):calLab(v),ser:P?p.length:1,time:v.time,dur:v.dur,at:now,dest:dest};
   if(P){E.last=P.dates[P.dates.length-1];if(P.kind==="week"){E.n=P.n;E.days=P.days.slice();}else E.dates=P.kind==="day"?P.all:P.dates;}else if(v.mode==="rest"){E.rest=v.rest;E.start=localDate(calFirst(v));}
   const no=Object.assign({},c.no);mpList().forEach(x=>{if(x.k!==k)no[calSt(x)]=1;else delete no[calSt(x)];});
-  calPut({sy:(c.sy||[]).filter(e=>!drop.includes(e)&&(!e.last||e.last>=t)).concat([E]),old:(c.old||[]).concat(drop).filter(e=>!e.last||e.last>=t).slice(-6),no:no,added:true,addedAt:now,am:v.mode,seq:(c.seq|0)+1});}
+  calPut({sy:(c.sy||[]).filter(e=>!drop.includes(e)&&(!e.last||e.last>=t)).concat([E]),old:(c.old||[]).concat(drop).filter(e=>!e.last||e.last>=t).slice(-6),no:no,pc:P?k:c.pc,added:true,addedAt:now,am:v.mode,seq:(c.seq|0)+1});}
 /* «Удалено»: серии больше нет в календаре */
 function calGone(e){const c=calRaw(),s=JSON.stringify(e),f=a=>(a||[]).filter(x=>JSON.stringify(x)!==s);if(e.legacy){calPut({sy:[],added:false});return;}calPut({sy:f(c.sy),old:f(c.old)});}
 function calFirst(c){if(c.P){const d=new Date(c.P.dates[0]+"T"+c.time+":00");return d;}if(c.mode==="rest"){const [hh,mm]=c.time.split(":").map(Number),iv=(c.rest|0)+1,now=new Date(),d=new Date((c.start||localDate())+"T00:00:00");d.setHours(hh,mm,0,0);
@@ -10089,17 +10108,17 @@ function calFirstW(c){const map={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6},now=new Dat
   for(let k=0;k<8;k++){const d=new Date(now);d.setDate(now.getDate()+k);d.setHours(hh,mm,0,0);if(c.days.some(x=>map[x]===d.getDay())&&d>now)return d;}return now;}
 const calP=n=>String(n).padStart(2,"0"),calStamp=d=>d.getFullYear()+calP(d.getMonth()+1)+calP(d.getDate())+"T"+calP(d.getHours())+calP(d.getMinutes())+"00";
 function calTz(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){return "";}}
-function calRule(c){if(c.P)return calPat(c.P.dates).rule;if(c.mode==="rest")return "RRULE:FREQ=DAILY;INTERVAL="+((c.rest|0)+1);return calRuleW(c);}
+function calRule(c){if(c.P)return calParts(c.P.dates)[0].rule;if(c.mode==="rest")return "RRULE:FREQ=DAILY;INTERVAL="+((c.rest|0)+1);return calRuleW(c);}
 function calRuleW(c){const order=CAL_D.map(d=>d[0]);return "RRULE:FREQ=WEEKLY;BYDAY="+c.days.slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b)).join(",");}
 function calGoogle(c){const s=calFirst(c),e=new Date(s.getTime()+c.dur*60000),tz=calTz();
   const q=new URLSearchParams({action:"TEMPLATE",text:calTitle(c.P),dates:calStamp(s)+"/"+calStamp(e),details:"Открой Gym 45 — тренировка дня уже готова: упражнения, веса и отдых."}),ru=calRule(c);if(ru)q.set("recur",ru);if(tz)q.set("ctz",tz);
   return "https://calendar.google.com/calendar/render?"+q.toString();}
 /* UID всегда новый: серию с прежним UID iPhone может молча не добавить («Добавить все» ничего не делает — Apple Forums 772082, 734647),
    поэтому замену не обещаем, а просим удалить старую серию */
-function calIcs(c){const s=calFirst(c),e=new Date(s.getTime()+c.dur*60000),now=new Date(),esc=t=>String(t).replace(/[\;,]/g,m=>"\\"+m);
-  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gym 45//RU","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:gym45-"+now.getTime()+"@gym45","SEQUENCE:0","DTSTAMP:"+now.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
-    "DTSTART:"+calStamp(s),"DTEND:"+calStamp(e),calRule(c),...(c.P?calPat(c.P.dates).ex:[]).map(d=>"EXDATE:"+calStamp(new Date(d+"T"+c.time+":00"))),"SUMMARY:"+esc(calTitle(c.P)),"DESCRIPTION:"+esc("Открой Gym 45 — тренировка дня уже готова."),
-    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(calTitle(c.P)),"TRIGGER:-PT"+(c.rem|0)+"M","END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");}
+function calIcs(c){const now=new Date(),esc=t=>String(t).replace(/[\;,]/g,m=>"\\"+m),L=c.P?calParts(c.P.dates).map(p=>[new Date(p.d+"T"+c.time+":00"),p.rule]):[[calFirst(c),calRule(c)]];
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gym 45//RU","CALSCALE:GREGORIAN"].concat(...L.map(([s,rule],i)=>["BEGIN:VEVENT","UID:gym45-"+now.getTime()+"-"+i+"@gym45","SEQUENCE:0","DTSTAMP:"+now.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+    "DTSTART:"+calStamp(s),"DTEND:"+calStamp(new Date(s.getTime()+c.dur*60000)),rule,"SUMMARY:"+esc(calTitle(c.P)),"DESCRIPTION:"+esc("Открой Gym 45 — тренировка дня уже готова."),
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(calTitle(c.P)),"TRIGGER:-PT"+(c.rem|0)+"M","END:VALARM","END:VEVENT"]),["END:VCALENDAR"]).filter(Boolean).join("\r\n");}
 /* календарь iPhone: открываем само событие (не меню «Поделиться») — iPhone спрашивает «Открыть приглашение?» → «Добавить все» */
 function calIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
 function calGo(url){location.href=url;}
@@ -10115,7 +10134,7 @@ function calDrift(){const c=calCfg();if((c.am||c.mode)!=="rest"||!(c.added||c.na
 function calOk(v){return v.mode==="rest"||v.days.length>0;}
 function calPreview(v){const out=[],d=calFirst(v);for(let i=0;i<6;i++){out.push(d.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short"}));d.setDate(d.getDate()+((v.rest|0)+1));}return out.join(" · ");}
 function calOpen(due,key){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.claude&&claude.use),start=due||(c.start&&c.start>=localDate()?c.start:calNextPlan());
-  const X=mpList(),mode0=due?"rest":key?"prog":X.length&&(!c.sy||c.mode==="prog")?"prog":c.mode==="rest"?"rest":"week";let pk=(calActive(key||c.pk)||{}).k||"",P=null;
+  const X=mpList(),mode0=due?"rest":key?"prog":X.length&&(!c.sy||c.mode==="prog")?"prog":c.mode==="rest"?"rest":"week";let pk=(calActive(key||c.pc)||{}).k||"",P=null;
   m.innerHTML=`<div class="card gvt-mbox"><h3>Напоминания в календарь</h3>
    <div class="seg" id="calMode">${[["prog","По программе"],["week","Дни недели"],["rest","Спецрежим"]].map(([k,t])=>`<button type="button" class="seg-b${mode0===k?" on":""}" data-m="${k}">${t}</button>`).join("")}</div>
    <div id="calOld"></div>
@@ -10138,16 +10157,18 @@ function calOpen(due,key){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.
   /* добавленная серия уже совпадает с выбором — удалять и добавлять нечего */
   const same=v=>{const r=calRaw();if(v.mode!=="prog")return (r.sy||[]).find(q=>q.k==="man"&&q.time===v.time&&q.dur===v.dur&&q.lab===calLab(v)&&(v.mode!=="rest"||calOnSeries(q,localDate(calFirst(v)))))||null;const e=P&&(r.sy||[]).find(q=>q.k===P.k);return e&&e.time===v.time&&e.dur===v.dur&&!calCheck(e,P.x,calCfg())&&(P.kind!=="week"||e.days.join()===CAL_D.map(d=>d[0]).filter(k=>P.days.includes(k)).join())?e:null;};
   const old=v=>{const e0=same(v),L=calStale(calRaw(),v.mode==="prog"?pk:"man").filter(e=>!e0||JSON.stringify(e)!==JSON.stringify(e0)),b=el("calOld");
-    b.innerHTML=(e0?`<p class="gvt-note" style="margin:0;color:var(--fg)"><b>✓ Уже в календаре:</b> ${calH(e0.lab)} в ${calH(e0.time)}${e0.last?", до "+gvtDD(e0.last):""}. Добавлять ещё раз не нужно.</p>`:"")+
+    b.innerHTML=(e0?`<p class="gvt-note" style="margin:0;color:var(--fg)"><b>✓ Уже в календаре:</b> ${calH(e0.lab)} в ${calH(e0.time)}${e0.last?", до "+gvtDD(e0.last):""}. Добавлять ещё раз не нужно.${e0.ser>1?" Серий: "+e0.ser+".":""}</p><button type="button" class="tm-mini" data-gone="1" style="width:auto;margin-top:6px">Я удалил их из календаря</button>`:"")+
       (L.length?`<p class="gvt-stop" style="margin:${e0?8:0}px 0 6px">Сначала удали старую серию, иначе напоминания задвоятся. В Календаре открой любую её будущую тренировку → «Удалить» → «все будущие события».</p>`+L.map((e,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px"><span class="gvt-note" style="flex:1">${calH(calStaleName(e))}</span><button type="button" class="tm-mini" data-old="${i}" style="width:auto">Удалено</button></div>`).join(""):"");
+    if(e0)b.querySelector("[data-gone]").onclick=()=>{calGone(e0);st();try{renderToday();}catch(e){}};
     b.querySelectorAll("[data-old]").forEach(q=>q.onclick=()=>{calGone(L[+q.dataset.old]);st();try{renderToday();}catch(e){}});};
   const prog=v=>{const x=calActive(pk);P=v.mode==="prog"?calPlan(x,Object.assign({},calCfg(),{time:v.time})):null;if(v.mode!=="prog")return;
     if(!P){el("calPn").textContent="Сейчас нет активной программы. Начни любую в разделе «Программы» — дни подставятся сами. Или выбери «Дни недели».";el("calPd").innerHTML="";el("calPp").textContent="";return;}
-    const D=P.dates,p=calPat(D);P.days=P.days&&CAL_D.map(d=>d[0]).filter(k=>P.days.includes(k));
-    el("calPn").textContent="«"+P.t+"»: "+(P.kind==="week"?P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" в неделю. Дни можно поменять.":P.kind==="day"?"дни стоят в самой программе, отдых пропускаем.":P.k==="au:opwave"?"отдых после лёгкой — сутки, после средней — двое, после тяжёлой — трое.":"тренировка "+(p?p.lab:"")+".");
+    const D=P.dates,p=calParts(D),day=p.length===1&&p[0].lab==="каждый день";P.days=P.days&&CAL_D.map(d=>d[0]).filter(k=>P.days.includes(k));
+    el("calPn").innerHTML=`<b style="color:var(--fg)">«${calH(P.t)}»: ${day?"каждый день, без выходных":P.kind==="week"?P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" в неделю":P.kind==="day"?"только дни тренировок":P.k==="au:opwave"?"через 1, 2 или 3 дня":p.length===1?p[0].lab:"только дни тренировок"}.</b> `+
+      (day?"Так устроена сама программа: дней отдыха в ней нет."+(X.length>1?" Тренируешься по другой? Выбери её в списке выше.":""):P.kind==="week"?"Дни можно поменять.":P.kind==="day"?"Дни отдыха в календарь не попадут.":P.k==="au:opwave"?"После лёгкой — сутки, после средней — двое, после тяжёлой — трое. Ставим один цикл, 12 тренировок.":"");
     el("calPd").innerHTML=P.kind==="week"?`<div class="cal-days">${CAL_D.map(([k,t])=>`<button type="button" class="seg-b${P.days.includes(k)?" on":""}" data-pk="${k}">${t}</button>`).join("")}</div>`:"";
     el("calPd").querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");const r=calRaw();calPut({pd:Object.assign({},r.pd,{[pk]:[...el("calPd").querySelectorAll(".on")].map(q=>q.dataset.pk)})});st();});
-    el("calPp").textContent=D.length?"Ближайшие: "+D.slice(0,4).map(calDay).join(" · ")+(D.length>4?" …":"")+" Всего "+D.length+", последняя "+calDay(D[D.length-1])+"."+(P.left==null||P.kind==="step"&&P.left>D.length?" Дальше приложение предложит продлить.":""):P.kind==="week"&&!P.days.length?"Выбери хотя бы один день.":"Впереди в программе тренировок нет.";};
+    el("calPp").textContent=D.length?"Ближайшие: "+D.slice(0,6).map(calDay).join(" · ")+(D.length>6?" …":"")+" Всего "+D.length+", последняя "+calDay(D[D.length-1])+"."+(P.left==null||P.more||P.kind==="step"&&P.left>D.length?" Дальше приложение предложит продлить.":"")+(p.length>1?" В календаре это "+p.length+" "+plural(p.length,"серия","серии","серий")+": «Добавить все» поставит их сразу.":""):P.kind==="week"&&!P.days.length?"Выбери хотя бы один день.":"Впереди в программе тренировок нет.";};
   const good=v=>v.mode==="prog"?!!(P&&P.dates.length):calOk(v),bad=()=>toast(seg("calMode").m!=="prog"||P&&P.days&&!P.days.length?"Выбери хотя бы один день":P?"Впереди в программе тренировок нет":"Сначала начни программу");
   const st=()=>{const mode=seg("calMode").m||"week",o=calRaw(),man=mode!=="prog",v={mode:mode,days:man?[...el("calWd").querySelectorAll(".on")].map(b=>b.dataset.k):c.days,rest:man?+(seg("calRest").r||2):c.rest||2,start:man?el("calS").value||localDate():c.start||"",
       time:el("calT").value||"18:00",dur:+el("calDur").value||75,rem:30};
@@ -10156,13 +10177,13 @@ function calOpen(due,key){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.
     el("calPr").hidden=man;el("calWk").hidden=mode!=="week";el("calRs").hidden=mode!=="rest";prog(v);old(v);if(P)v.P=P;
     el("calPv").textContent=mode==="rest"?"Тренировки: "+calPreview(v)+" …":"";
     el("calNote").textContent=mode==="prog"?"Сменится программа или её дни — приложение предложит обновить календарь на главной.":mode==="rest"?"Тренировка каждые "+(v.rest+1)+" "+plural(v.rest+1,"день","дня","дней")+" — суббота это или понедельник, неважно. Был перерыв — после следующей тренировки приложение само предложит пересчитать календарь от неё.":"Событие повторяется каждую неделю. Сменились дни — добавь заново, а старую серию удали в календаре.";
-    /* ссылка Google умеет только простой повтор: серию с пропусками туда можно передать лишь файлом */
-    const ok=good(v),odd=ok&&P&&calPat(P.dates).ex.length>0;
+    /* ссылка Google передаёт только одну серию: несколько — лишь файлом */
+    const ok=good(v),odd=ok&&P&&calParts(P.dates).length>1;
     el("calG").hidden=odd;if(ok&&!odd)el("calG").href=calGoogle(v);else el("calG").removeAttribute("href");el("calG").classList.toggle("is-off",!ok);
     el("calGn").textContent=odd?(inClaude?"Дни этой программы идут неровно, ссылкой в Google их не передать.":"Google Календарь: дни этой программы идут неровно, ссылкой их не передать. Сохрани файл и загрузи его на calendar.google.com с компьютера: Настройки → Импорт."):"Откроется форма Google, где дни и время уже заполнены, — просто нажми синюю кнопку «Сохранить».";return v;};
   el("calWd").querySelectorAll(".seg-b").forEach(b=>b.onclick=()=>{b.classList.toggle("on");st();});
   ["calMode","calRest"].forEach(id=>el(id).querySelectorAll(".seg-b").forEach(b=>b.onclick=()=>{el(id).querySelectorAll(".seg-b").forEach(x=>x.classList.toggle("on",x===b));st();}));
-  if(el("calP"))el("calP").onchange=()=>{pk=el("calP").value;st();};
+  if(el("calP"))el("calP").onchange=()=>{pk=el("calP").value;calPut({pc:pk});st();};
   el("calT").oninput=st;el("calDur").onchange=st;el("calS").onchange=st;el("calS").oninput=st;st();
   const added=(v,dest)=>{calSaveAdd(v,v.P||null,dest);try{st();}catch(e){}if(typeof renderToday==="function")try{renderToday();}catch(e){}};
   el("calG").addEventListener("click",e=>{const v=st();if(!good(v)){e.preventDefault();bad();return;}setTimeout(()=>added(v,"g"),0);});
