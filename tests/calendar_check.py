@@ -57,8 +57,8 @@ async def m():
     await pg.evaluate("el('tdCalFix').click()")
     href=await pg.evaluate("el('calG').href");q=urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
     ok('«Пересчитать»: новая серия с даты «сегодня + 3 дня», каждые 3 дня',q['dates'][0][:8]==D(3).replace('-','') and q['recur'][0]=='RRULE:FREQ=DAILY;INTERVAL=3' and 'Перерыв сдвинул график' in await pg.evaluate("el('coolModal').textContent"),q.get('dates'))
-    ics=await pg.evaluate("calIcs(Object.assign({},calCfg(),{seq:2}))")
-    ok('календарь iPhone: тот же UID серии и новая версия — заменяет, а не дублирует','UID:gym45-rest-series@gym45' in ics and 'SEQUENCE:2' in ics)
+    ics=await pg.evaluate("calIcs(calCfg())");await pg.wait_for_timeout(5);ics2=await pg.evaluate("calIcs(calCfg())");uid=lambda t:[x for x in t.split('\r\n') if x.startswith('UID:')][0]
+    ok('календарь iPhone: UID каждый раз новый (серию с прежним UID iPhone может молча не добавить)',uid(ics)!=uid(ics2) and 'gym45-rest-series' not in ics)
     await pg.evaluate("el('calG').dispatchEvent(new MouseEvent('click',{cancelable:true}))");await pg.wait_for_timeout(100)
     ok('после добавления новой серии подсказка пропала',await pg.evaluate("el('coolModal').hidden=true;renderToday();!el('tdCalShift')"))
     await pg.evaluate("safe.set((safe.get()||[]).filter(x=>x.name!=='ТЕСТ'));localStorage.removeItem(CALK)")
