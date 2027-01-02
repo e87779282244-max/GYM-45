@@ -2023,7 +2023,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 21:42</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 22:17</p>
     </div>
   </section>
 
@@ -10049,14 +10049,14 @@ function calPlan(x,c){if(!x)return null;const t=localDate(),tm=c.time||"18:00",l
   for(let d=day0,k=0;k<1500&&P.days.length&&(P.left==null?d<=lim:P.dates.length<P.left);k++,d=addDays(d,1))if(P.days.includes(calWd(d)))P.dates.push(d);
   return P;}
 /* список дат → одна или несколько простых серий: «дни недели» или «каждые N дней», у каждой точное число повторов.
-   Исключений (EXDATE) не пишем: у пользователя на iPhone серия «каждый день минус дни отдыха» встала на каждый день.
+   Исключений (EXDATE) не пишем: iPhone их учитывает, но подписывает такую серию «повтор каждый день», и это сбивает с толку.
    Берём самый длинный кусок, который описывается одним простым повтором, затем следующий. */
 function calParts(D){const num=d=>Math.round(Date.parse(d+"T12:00:00Z")/864e5),O=CAL_D.map(d=>d[0]),out=[];let i=0;
   while(i<D.length){const a=D[i],g=i+1<D.length?num(D[i+1])-num(a):0;let m=1,w=0;while(g&&i+m<D.length&&num(D[i+m])-num(D[i+m-1])===g)m++;
     const W=O.filter(k=>D.slice(i,i+7).some(d=>num(d)-num(a)<7&&calWd(d)===k));
     if(W.length<7)for(let d=a;i+w<D.length;d=addDays(d,1))if(W.includes(calWd(d))){if(D[i+w]!==d)break;w++;}
-    const n=Math.max(m,w);out.push(n===1?{d:a,n:1,rule:"",lab:calDay(a)}:w>=m?{d:a,n:n,rule:"RRULE:FREQ=WEEKLY;BYDAY="+W.join(",")+";COUNT="+n,lab:calDays(W)}
-      :{d:a,n:n,rule:"RRULE:FREQ=DAILY;INTERVAL="+g+";COUNT="+n,lab:g===1?"каждый день":"каждые "+g+" "+plural(g,"день","дня","дней")});i+=n;}
+    const n=Math.max(m,w);out.push(n===1?{d:a,e:a,n:1,rule:"",lab:calDay(a)}:w>=m?{d:a,e:D[i+n-1],n:n,rule:"RRULE:FREQ=WEEKLY;BYDAY="+W.join(",")+";COUNT="+n,lab:calDays(W)}
+      :{d:a,e:D[i+n-1],n:n,rule:"RRULE:FREQ=DAILY;INTERVAL="+g+";COUNT="+n,lab:g===1?"каждый день":"каждые "+g+" "+plural(g,"день","дня","дней")});i+=n;}
   return out;}
 const calPLab=p=>p.length===1?p[0].lab:"по дням программы";
 function calDays(a){return CAL_D.filter(d=>a.includes(d[0])).map(d=>d[1].toLowerCase()).join(", ");}
@@ -10070,11 +10070,8 @@ function calDid(x){try{const mx=a=>a.filter(Boolean).sort().pop()||"",R=P=>mx(P.
 /* k — выбранная; иначе та, по которой тренировался последней, затем начатая последней */
 function calActive(k){const L=mpList(),q=L.find(x=>x.k===k);if(q)return q;const st=x=>String(x.start||"").slice(0,10);
   return L.map(x=>({x:x,d:calDid(x)})).sort((a,b)=>b.d.localeCompare(a.d)||st(b.x).localeCompare(st(a.x))||(a.x.next||"9999").localeCompare(b.x.next||"9999")).map(o=>o.x)[0]||null;}
-/* серия версии 02.01.2027, 19:16, которая встала на каждый день */
-const calBad=e=>e.lab==="по дням программы"&&!e.ser;
 /* расходится ли добавленная серия с программой; null — всё совпадает */
 function calCheck(e,x,c){const P=calPlan(x,Object.assign({},c,{time:e.time})),t=localDate();if(!P||!P.dates.length)return null;
-  if(calBad(e))return "Напоминания «"+P.t+"» могли встать на каждый день: это ошибка прошлой версии. Поставим заново, только в дни тренировок?";
   if(e.last&&e.last<t)return "Напоминания по «"+P.t+"» закончились, а программа продолжается.";
   if(P.kind==="week")return P.n!==e.n&&(P.left==null||P.left>6)?"В программе «"+P.t+"» теперь "+P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" в неделю, в календаре "+e.n+".":null;
   const E=e.dates||[];
@@ -10093,7 +10090,7 @@ function calSync(){const c=calRaw(),sy=c.sy||[],t=localDate();if(!c.added&&!sy.l
 function calStale(c,k){const t=localDate(),L=mpList(),live=e=>!e.last||e.last>=t,A=(c.old||[]).filter(live);
   const B=(c.sy||[]).filter(e=>live(e)&&(k==="man"||e.k==="man"||e.k===k||!L.some(x=>x.k===e.k)));if(!c.sy&&c.added)B.push({legacy:1,at:c.addedAt});return A.concat(B);}
 const calLab=v=>v.mode==="rest"?"каждые "+((v.rest|0)+1)+" "+plural((v.rest|0)+1,"день","дня","дней"):calDays(v.days);
-function calStaleName(e){return e.legacy?"«Тренировка · …»"+(e.at?", добавлена "+gvtDD(isoDay(e.at)):""):"«"+e.title+"», "+(calBad(e)?"каждый день":e.lab)+" в "+e.time+(e.ser>1?" · серий: "+e.ser+", удали каждую":"");}
+function calStaleName(e){return e.legacy?"«Тренировка · …»"+(e.at?", добавлена "+gvtDD(isoDay(e.at)):""):"«"+e.title+"», "+e.lab+" в "+e.time+(e.ser>1?" · серий: "+e.ser+", удали каждую":"");}
 function calSaveAdd(v,P,dest){const c=calRaw(),k=P?P.k:"man",t=localDate(),now=new Date().toISOString(),p=P&&calParts(P.dates),drop=calStale(c,k).filter(e=>!(c.old||[]).includes(e));
   const E={k:k,t:P?P.t:"",title:calTitle(P),lab:P?calPLab(p):calLab(v),ser:P?p.length:1,time:v.time,dur:v.dur,at:now,dest:dest};
   if(P){E.last=P.dates[P.dates.length-1];if(P.kind==="week"){E.n=P.n;E.days=P.days.slice();}else E.dates=P.kind==="day"?P.all:P.dates;}else if(v.mode==="rest"){E.rest=v.rest;E.start=localDate(calFirst(v));}
@@ -10115,9 +10112,20 @@ function calGoogle(c){const s=calFirst(c),e=new Date(s.getTime()+c.dur*60000),tz
   return "https://calendar.google.com/calendar/render?"+q.toString();}
 /* UID всегда новый: серию с прежним UID iPhone может молча не добавить («Добавить все» ничего не делает — Apple Forums 772082, 734647),
    поэтому замену не обещаем, а просим удалить старую серию */
-function calIcs(c){const now=new Date(),esc=t=>String(t).replace(/[\;,]/g,m=>"\\"+m),L=c.P?calParts(c.P.dates).map(p=>[new Date(p.d+"T"+c.time+":00"),p.rule]):[[calFirst(c),calRule(c)]];
-  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gym 45//RU","CALSCALE:GREGORIAN"].concat(...L.map(([s,rule],i)=>["BEGIN:VEVENT","UID:gym45-"+now.getTime()+"-"+i+"@gym45","SEQUENCE:0","DTSTAMP:"+now.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
-    "DTSTART:"+calStamp(s),"DTEND:"+calStamp(new Date(s.getTime()+c.dur*60000)),rule,"SUMMARY:"+esc(calTitle(c.P)),"DESCRIPTION:"+esc("Открой Gym 45 — тренировка дня уже готова."),
+/* Время пишем с часовым поясом. Без него iPhone передавал в Google 9:00 как 9:00 UTC (в Казахстане это 14:00),
+   а у серий с числом повторов (COUNT) терял последнюю дату. Поэтому: TZID + описание пояса, конец серии — датой (UNTIL, в UTC). */
+const calUtc=d=>d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+function calVtz(tz,from,to){const off=t=>-new Date(t).getTimezoneOffset(),F=m=>(m<0?"-":"+")+calP(Math.floor(Math.abs(m)/60))+calP(Math.abs(m)%60),
+    loc=(t,m)=>new Date(t+m*60000).toISOString().replace(/[-:]/g,"").slice(0,15),D=864e5,std=Math.min(off(from),off(from+182*D)),out=[];
+  const add=(st,a,b)=>{const k=b>std?"DAYLIGHT":"STANDARD";out.push("BEGIN:"+k,"DTSTART:"+st,"TZOFFSETFROM:"+F(a),"TZOFFSETTO:"+F(b),"TZNAME:"+F(b),"END:"+k);};
+  let t=from-D,o=off(t);add("19700101T000000",o,o);
+  for(;t<to+D;t+=D)if(off(t+D)!==o){let a=t,b=t+D;while(b-a>60000){const m=a+Math.floor((b-a)/120000)*60000;if(m===a)break;if(off(m)===o)a=m;else b=m;}b=Math.ceil(b/60000)*60000;const n=off(t+D);add(loc(b,o),o,n);o=n;}
+  return ["BEGIN:VTIMEZONE","TZID:"+tz].concat(out,["END:VTIMEZONE"]);}
+function calIcs(c){const now=new Date(),tz=calTz(),esc=t=>String(t).replace(/[\;,]/g,m=>"\\"+m),at=(k,d)=>k+(tz?";TZID="+tz:"")+":"+calStamp(d),fin=d=>{const q=new Date(d+"T23:59:59");return tz?calUtc(q):calStamp(q).slice(0,-2)+"59";};
+  const L=c.P?calParts(c.P.dates).map(p=>[new Date(p.d+"T"+c.time+":00"),p.rule.replace(/COUNT=\d+/,"UNTIL="+fin(p.e))]):[[calFirst(c),calRule(c)]];
+  const t0=L[0][0].getTime(),t1=c.P?Date.parse(c.P.dates[c.P.dates.length-1]+"T23:59:59"):t0+3*366*864e5;
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gym 45//RU","CALSCALE:GREGORIAN"].concat(tz?calVtz(tz,t0,t1):[],...L.map(([s,rule],i)=>["BEGIN:VEVENT","UID:gym45-"+now.getTime()+"-"+i+"@gym45","SEQUENCE:0","DTSTAMP:"+calUtc(now),
+    at("DTSTART",s),at("DTEND",new Date(s.getTime()+c.dur*60000)),rule,"SUMMARY:"+esc(calTitle(c.P)),"DESCRIPTION:"+esc("Открой Gym 45 — тренировка дня уже готова."),
     "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(calTitle(c.P)),"TRIGGER:-PT"+(c.rem|0)+"M","END:VALARM","END:VEVENT"]),["END:VCALENDAR"]).filter(Boolean).join("\r\n");}
 /* календарь iPhone: открываем само событие (не меню «Поделиться») — iPhone спрашивает «Открыть приглашение?» → «Добавить все» */
 function calIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
@@ -10147,7 +10155,7 @@ function calOpen(due,key){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.
      <p class="gvt-note" id="calPv" style="margin:6px 0 0"></p></div>
    <div class="nt-grid"><label>Время<input type="time" class="food-in" id="calT" value="${c.time}"></label><label>Длительность<select class="food-in" id="calDur">${[45,60,75,90,120].map(n=>`<option value="${n}"${c.dur===n?" selected":""}>${n} мин</option>`).join("")}</select></label></div>
    ${(()=>{const ios=calIOS()&&!inClaude;
-     const A=inClaude?"":`<button class="btn${ios?"":" btn-alt"}" type="button" id="calI">Добавить в календарь iPhone</button><p class="gvt-note" style="margin:0">iPhone спросит, открыть ли приглашение, — нажми «Разрешить», затем «Добавить все». Напоминание за 30 мин уже внутри.</p>`;
+     const A=inClaude?"":`<button class="btn${ios?"":" btn-alt"}" type="button" id="calI">Добавить в календарь iPhone</button><p class="gvt-note" style="margin:0">iPhone спросит, открыть ли приглашение, — нажми «Разрешить», затем «Добавить все». Календарь выбирай личный: общий видят и другие люди. Напоминание за 30 мин уже внутри.</p>`;
      const G=`<a class="btn${ios?" btn-alt":""}" id="calG" target="_blank" rel="noopener">Добавить в Google Календарь</a><p class="gvt-note" id="calGn" style="margin:0"></p>`;
      return ios?A+G:G+A;})()}
    ${due?`<p class="gvt-stop" style="margin:0">Перерыв сдвинул график: новая серия с ${gvtDD(due)}.</p>`:""}

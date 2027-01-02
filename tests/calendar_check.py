@@ -20,7 +20,7 @@ async def m():
     href=await pg.evaluate("el('calG').href");q=urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
     ok('ссылка Google: повтор, время, часовой пояс',href.startswith('https://calendar.google.com/calendar/render') and q['recur'][0]=='RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,FR' and q['dates'][0][9:13]=='0730' and q['ctz'][0]=='Asia/Aqtobe' and q['action'][0]=='TEMPLATE',q)
     ics=await pg.evaluate("calIcs(calCfg())")
-    ok('файл .ics: повтор и напоминание за 30 мин','RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,FR' in ics and 'TRIGGER:-PT30M' in ics and 'DTSTART:' in ics and ics.startswith('BEGIN:VCALENDAR'))
+    ok('файл .ics: повтор и напоминание за 30 мин','RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,FR' in ics and 'TRIGGER:-PT30M' in ics and 'DTSTART;TZID=Asia/Aqtobe:' in ics and ics.startswith('BEGIN:VCALENDAR'))
     ok('настройки запомнены',await pg.evaluate("calCfg().time==='07:30'&&calCfg().days.length===4"))
     # спецрежим: через N дней отдыха, без привязки к дням недели
     await pg.evaluate("document.querySelector('#calMode [data-m=rest]').click()")
@@ -30,7 +30,7 @@ async def m():
     href=await pg.evaluate("el('calG').href");q=urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
     ok('Google: каждые 3 дня с выбранной даты (2 дня отдыха)',q['recur'][0]=='RRULE:FREQ=DAILY;INTERVAL=3' and q['dates'][0][:8]==d0.replace('-',''),q)
     ics=await pg.evaluate("calIcs(calCfg())")
-    ok('.ics: тот же повтор и напоминание','RRULE:FREQ=DAILY;INTERVAL=3' in ics and 'DTSTART:'+d0.replace('-','') in ics and 'TRIGGER:-PT30M' in ics)
+    ok('.ics: тот же повтор и напоминание','RRULE:FREQ=DAILY;INTERVAL=3' in ics and 'DTSTART;TZID=Asia/Aqtobe:'+d0.replace('-','') in ics and 'TRIGGER:-PT30M' in ics)
     pv=await pg.evaluate("el('calPv').textContent")
     dates=[datetime.date.today()+datetime.timedelta(days=1+3*k) for k in range(3)]
     ok('превью: даты ровно через 3 дня, в любой день недели',all(str(x.day) in pv for x in dates) and 'каждые 3 дня' in await pg.evaluate("el('calNote').textContent"),pv)
