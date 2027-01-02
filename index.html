@@ -221,6 +221,8 @@
   .gvt-modal{position:fixed;inset:0;z-index:70;background:rgba(20,20,12,.55);display:flex;align-items:flex-end;justify-content:center;
     padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
   .gvt-mbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+  /* высокое окно (календарь) прокручивается, низкое — стоит внизу, как раньше */
+  #coolModal{align-items:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#coolModal>.gvt-mbox{margin-top:auto;flex:0 1 auto;min-width:0}
   .gvt-mbox h3{font-family:var(--dsp);font-weight:800;font-size:20px;margin:0}
   .gvt-mbox p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
   .gvt-rate{display:flex;flex-direction:column;gap:10px}
@@ -2021,7 +2023,7 @@
         <label class="cf-chk"><input type="checkbox" id="pfCoach"> Подсказки тренера в подходе</label>
         <p class="nt-sub">Окна «как делать следующий подход» и плашка перед первым подходом. Таймеры пауз (20 с, 10 с, растяжка) работают всегда.</p></div>
       <div class="card"><h3 style="margin-top:0">Вход в аккаунт</h3><p class="nt-sub" id="pfAcc"></p></div>
-      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 19:14</p>
+      <p class="nt-sub" id="appVer" style="text-align:center;margin:0">Версия приложения: 02.01.2027, 19:16</p>
     </div>
   </section>
 
@@ -10131,7 +10133,7 @@ function calOpen(due,key){const c=calCfg(),m=el("coolModal"),inClaude=!!(window.
      return ios?A+G:G+A;})()}
    ${due?`<p class="gvt-stop" style="margin:0">Перерыв сдвинул график: новая серия с ${gvtDD(due)}.</p>`:""}
    <p class="gvt-note" style="margin:0" id="calNote"></p>${inClaude?"":`<p class="gvt-note" style="margin:0"><a href="#" id="calF">Не открылось? Сохранить файл</a></p>`}
-   <button class="tm-mini" type="button" id="calX">Закрыть</button></div>`;m.hidden=false;
+   <button class="tm-mini" type="button" id="calX">Закрыть</button></div>`;m.hidden=false;m.scrollTop=0;
   const seg=id=>{const b=el(id).querySelector(".seg-b.on");return b?b.dataset:{}};
   /* добавленная серия уже совпадает с выбором — удалять и добавлять нечего */
   const same=v=>{const r=calRaw();if(v.mode!=="prog")return (r.sy||[]).find(q=>q.k==="man"&&q.time===v.time&&q.dur===v.dur&&q.lab===calLab(v)&&(v.mode!=="rest"||calOnSeries(q,localDate(calFirst(v)))))||null;const e=P&&(r.sy||[]).find(q=>q.k===P.k);return e&&e.time===v.time&&e.dur===v.dur&&!calCheck(e,P.x,calCfg())&&(P.kind!=="week"||e.days.join()===CAL_D.map(d=>d[0]).filter(k=>P.days.includes(k)).join())?e:null;};
